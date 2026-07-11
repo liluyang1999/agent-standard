@@ -53,4 +53,31 @@ Invoke-TestCase 'Scala guides are separate from Java guidance' {
     }
 }
 
+Invoke-TestCase 'JavaScript is first-class across runtime targets' {
+    foreach ($locale in @('en', 'zh')) {
+        $path = Join-Path $RepoRoot "$locale/languages/javascript.md"
+        Assert-PathExists $path "Missing $path"
+        $text = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+
+        foreach ($pattern in @(
+            'Node',
+            'browser',
+            'Worker',
+            'Deno',
+            'Bun',
+            'CommonJS',
+            'ESM',
+            '@ts-check',
+            'JSDoc',
+            'AbortSignal|AbortController',
+            'bounded',
+            'accessib'
+        )) {
+            Assert-Match $text $pattern "JavaScript guide $path is missing [$pattern]"
+        }
+
+        Assert-NotMatch $text 'legacy subset|must migrate' 'JavaScript must not be dismissed as legacy'
+    }
+}
+
 Complete-TestRun
