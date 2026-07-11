@@ -16,7 +16,7 @@ function Invoke-TestCase {
     }
     catch {
         $script:FailureCount++
-        Write-Host "FAIL: $Name`n$($_.Exception.Message)" -ForegroundColor Red
+        Write-Host "FAIL: $Name`n$($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red
     }
 }
 
