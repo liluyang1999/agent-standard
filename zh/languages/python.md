@@ -7,8 +7,9 @@
 
 - 既有工作遵守 `requires-python`、classifiers、CI 与已记录的部署支持矩阵。只要某版本仍属于仓库
   契约，就不能在无关改动中提高 minimum Python 版本。
-- 全新工作选择目前仍受 supported 的 stable CPython 版本线，并固定本地/CI 的精确版本。库同时测试
-  声明的 minimum 与 latest supported 版本；应用测试每个实际部署版本。
+- CPython 没有 LTS 渠道；每个次版本线约有五年支持期，因此全新工作以最新 stable 版本线为基准——
+  截至 2026-07 即 3.14。固定本地/CI 的精确版本。库同时测试声明的 minimum 与 latest supported
+  版本；应用测试每个实际部署版本。
 - 沿用仓库的环境和项目管理器（uv、Poetry、PDM、pip-tools 或其他既定选择）及其 lock/resolution
   文件。始终使用隔离环境，而非系统解释器环境。
 - 新 package 在 `pyproject.toml` 集中构建元数据与工具配置。确有需要时保留既有合法 backend 或
@@ -50,8 +51,8 @@
   增长都设置上限。
 - 在标准 GIL-enabled CPython 中，CPU-bound Python 并行通常优先进程；线程仍适合阻塞 IO 与会释放
   GIL 的 native 工作。
-- free-threaded CPython 可以并行运行 Python 线程，但它是独立部署选择。依赖它之前验证 extension/
-  dependency 兼容性、thread safety、内存成本与基准收益。
+- free-threaded CPython 可以并行运行 Python 线程，并自 3.14 起获得正式支持，但它仍是独立且非默认
+  的部署选择。依赖它之前验证 extension/dependency 兼容性、thread safety、内存成本与基准收益。
 - 把 executor、process、task 与后台 thread 当作自有资源，明确 startup、cancel、join 与失败上报行为。
 
 ## 测试与验证

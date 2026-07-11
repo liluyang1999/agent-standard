@@ -13,7 +13,7 @@
    | 任务涉及 | 常见信号 | 加载 |
    |---|---|---|
    | Java | `*.java`、`pom.xml`、`build.gradle`、`build.gradle.kts` | `languages/java.md` |
-   | Scala | `*.scala`、`build.sbt`、`project/*.scala`、`mill` 配置 | `languages/scala.md` |
+   | Scala | `*.scala`、`build.sbt`、`project/*.scala`、`build.sc`、`build.mill` | `languages/scala.md` |
    | Python | `*.py`、`pyproject.toml`、`uv.lock`、`requirements*.txt` | `languages/python.md` |
    | JavaScript | `*.js`、`*.jsx`、`*.mjs`、`*.cjs`、`package.json` | `languages/javascript.md` |
    | TypeScript | `*.ts`、`*.tsx`、`*.mts`、`*.cts`、`tsconfig*.json` | `languages/typescript.md` |
@@ -84,11 +84,12 @@
 ## 横切工程检查
 
 - 安全与隐私：在信任边界校验；按输出上下文编码；数据库/API 使用参数化调用；落实认证、授权、最小权限
-  与数据最小化。
-- 兼容性与数据：未经批准保持公共行为。schema/protocol 可版本化；rollout 需要时让 migration 可恢复且
-  向后兼容；用 constraint、transaction、idempotency 与已测试 rollback 保护完整性。
-- 依赖与供应链：优先既有/platform 能力；评估维护、许可证、provenance、漏洞、传递体量与生命周期。
-  按生态锁定仓库构建，同时让发布给 consumer 的版本范围保持有意设计。
+  与数据最小化；涉及认证授权、敏感数据或新增外部暴露面的改动先做威胁建模。
+- 兼容性与数据：未经批准保持公共行为。为 schema 与 protocol 建立版本；rollout 需要时让 migration
+  可恢复且向后兼容；用 constraint、transaction、idempotency 与已测试 rollback 保护完整性。
+- 依赖与供应链：优先既有/platform 能力；新增包前核实其在 registry 中的确切身份，仿冒与凭空捏造的
+  包名是活跃攻击途径；评估维护、许可证、provenance、漏洞、传递体量与生命周期。按生态锁定仓库构建，
+  同时让发布给 consumer 的版本范围保持有意设计。
 - 可靠性与并发：定义 timeout、取消、上限、backpressure、所有权、retry limit、idempotency 与 shutdown。
   不吞错误，不泄漏资源或后台工作。
 - 性能：正确性优先；避免明显无界/平方工作、N+1 access 与无谓分配。优化前测量代表性负载并保留回归证据。

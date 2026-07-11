@@ -9,9 +9,10 @@ platform, user, repository, and closer-scoped instructions still take precedence
 - Identify each execution target before changing syntax, APIs, modules, or dependencies: a Node
   service/CLI, browser application, Web Worker or service worker, edge Worker, Deno, Bun, embedded
   runtime, and the build-tool runtime can all have different contracts.
-- Existing work follows its declared engines and support matrix. New production Node work uses an
-  Active or Maintenance LTS line from the official release schedule and pins the actual version;
-  a numeric range such as `>=22` is not an LTS policy because it can include an EOL release.
+- Existing work follows its declared engines and support matrix. New production Node work
+  baselines on the newest Active LTS line — Node 24 as of 2026-07, with Node 22 in maintenance —
+  and pins the actual version; a numeric range such as `>=22` is not an LTS policy because it can
+  include an EOL release.
 - Reuse the repository's package manager, lockfile, scripts, linter, formatter, and test runner.
   Do not switch npm, pnpm, Yarn, Bun, ESLint, or Biome as incidental cleanup.
 - Plain JavaScript does not require a TypeScript migration. When useful, add focused type feedback

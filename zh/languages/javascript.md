@@ -7,8 +7,9 @@
 
 - 改动语法、API、模块或依赖前，先识别每个执行目标：Node 服务/CLI、browser 应用、Web Worker 或
   service worker、边缘 Worker、Deno、Bun、嵌入式 runtime 与构建工具 runtime 都可能有不同契约。
-- 既有工作遵守已声明的 engines 与支持矩阵。全新生产 Node 工作依据官方发布表选择 Active 或
-  Maintenance LTS，并固定实际版本；`>=22` 一类数字范围不是 LTS 策略，因为它可能包含 EOL 版本。
+- 既有工作遵守已声明的 engines 与支持矩阵。全新生产 Node 工作以最新 Active LTS 版本线为基准——
+  截至 2026-07 即 Node 24，Node 22 处于 maintenance 阶段——并固定实际版本；`>=22` 一类数字范围
+  不是 LTS 策略，因为它可能包含 EOL 版本。
 - 沿用仓库的包管理器、锁文件、scripts、linter、formatter 与 test runner。不把切换 npm、pnpm、
   Yarn、Bun、ESLint 或 Biome 当作顺手清理。
 - 纯 JavaScript 不要求迁移 TypeScript。确有收益时，用 JSDoc、`// @ts-check` 或 `checkJs` 提供

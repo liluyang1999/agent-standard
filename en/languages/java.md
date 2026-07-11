@@ -7,9 +7,9 @@ user, repository, and closer-scoped instructions still take precedence.
 
 - Existing work follows the repository's source/target compatibility and its deployment vendor's
   supported JDK line. Do not raise that floor as incidental cleanup.
-- For greenfield production work, choose a currently supported LTS JDK that the deployment
-  platform supports. Pin the distribution and exact development/CI version instead of relying on
-  whichever `java` happens to be on `PATH`.
+- For greenfield production work, baseline on the newest LTS line the deployment platform
+  supports — JDK 25 as of 2026-07, with JDK 26 a short-term release. Pin the distribution and
+  exact development/CI version instead of relying on whichever `java` happens to be on `PATH`.
 - Use the committed Gradle or Maven wrapper. Configure a toolchain and use `--release` (or the
   build-tool equivalent) so compiler APIs and emitted bytecode share one explicit target.
 - Preview features are opt-in compatibility decisions. Enable them only when the project accepts
@@ -18,7 +18,8 @@ user, repository, and closer-scoped instructions still take precedence.
 ## Types & data model
 
 - Prefer records for transparent immutable data and sealed types with exhaustive pattern-matching
-  `switch` for closed domains when the configured source level supports them.
+  `switch` for closed domains; all are final features from JDK 21, so on the current LTS baseline
+  only a repository configured to a lower source level needs to restrict them.
 - Use `Optional` primarily for public return values that are legitimately absent. Do not put it
   mechanically into fields, parameters, persistence entities, or serialization models; normalize
   nullable interoperability values at a boundary.
@@ -50,9 +51,10 @@ user, repository, and closer-scoped instructions still take precedence.
   `synchronized` monitor no longer pins a virtual thread, while native or foreign-function calls
   can still do so. Use diagnostics appropriate to the selected JDK, and minimize long blocking and
   lock contention rather than preserving a stale blanket rule.
-- Structured concurrency must follow the status of the selected JDK. While its API is a preview
-  feature, treat it as an explicit project opt-in and apply `--enable-preview` consistently to
-  compile, test, and run steps; never present it as a baseline Java requirement.
+- Structured concurrency must follow the status of the selected JDK; as of 2026-07 it is still a
+  preview API in both the JDK 25 LTS and JDK 26. Treat it as an explicit project opt-in and apply
+  `--enable-preview` consistently to compile, test, and run steps; never present it as a baseline
+  Java requirement.
 - Propagate `InterruptedException` when the contract permits. Otherwise restore the interrupt flag
   with `Thread.currentThread().interrupt()` before returning or translating the failure.
 
@@ -75,7 +77,7 @@ user, repository, and closer-scoped instructions still take precedence.
 - Commit wrappers and the repository-appropriate dependency verification or resolved state. Check
   licenses, provenance, known vulnerabilities, and transitive weight before adding a dependency.
 - Produce reproducible artifacts per publishable module. Test the actual runtime image, container,
-  modular image, or JAR on its supported JDK and operating-system matrix.
+  modular image, native image, or JAR on the JDK and operating-system matrix it supports.
 - Publish only with explicit authorization. Before publishing a library, verify its public API and
   compatibility policy, generated documentation, sources, metadata, signatures, and consumer
   smoke test.

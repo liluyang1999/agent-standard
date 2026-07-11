@@ -7,8 +7,10 @@ user, repository, and closer-scoped instructions still take precedence.
 
 - Existing work follows the repository's Scala, JDK, and binary-compatibility policy. Do not turn a
   focused change into a Scala 2.13-to-Scala 3 migration or raise the JDK floor without authorization.
-- For greenfield applications, choose a currently supported Scala 3 line. Publishing libraries
-  should prefer an LTS line when its longer compatibility window fits the release policy.
+- For greenfield work, baseline on the newest available LTS line — 3.3 as of 2026-07, with the
+  3.9 LTS successor in release candidates and requiring JDK 17+. Applications may adopt the newer
+  Scala Next line for its features; publishing libraries should prefer the LTS line whose longer
+  compatibility window fits the release policy, and plan the LTS transition as deliberate work.
 - Reuse the committed sbt, Mill, Scala CLI, or Gradle entry point and its version declarations.
   Pin a supported JDK/toolchain in development and CI so local and automated builds resolve alike.
 - Establish a warning baseline and make new warnings fail the applicable gate. On Scala 3, options

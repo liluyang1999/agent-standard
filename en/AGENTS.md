@@ -15,7 +15,7 @@ controls.
    | Task touches | Common signals | Load |
    |---|---|---|
    | Java | `*.java`, `pom.xml`, `build.gradle`, `build.gradle.kts` | `languages/java.md` |
-   | Scala | `*.scala`, `build.sbt`, `project/*.scala`, `mill` config | `languages/scala.md` |
+   | Scala | `*.scala`, `build.sbt`, `project/*.scala`, `build.sc`, `build.mill` | `languages/scala.md` |
    | Python | `*.py`, `pyproject.toml`, `uv.lock`, `requirements*.txt` | `languages/python.md` |
    | JavaScript | `*.js`, `*.jsx`, `*.mjs`, `*.cjs`, `package.json` | `languages/javascript.md` |
    | TypeScript | `*.ts`, `*.tsx`, `*.mts`, `*.cts`, `tsconfig*.json` | `languages/typescript.md` |
@@ -106,13 +106,15 @@ controls.
 ## Cross-cutting engineering checks
 
 - Security and privacy: validate at trust boundaries; encode for the output context; use parameterized
-  database/API calls; enforce authentication and authorization; apply least privilege and data minimization.
+  database/API calls; enforce authentication and authorization; apply least privilege and data
+  minimization; threat-model changes that touch auth, sensitive data, or a new external surface.
 - Compatibility and data: preserve public behavior unless change is approved. Version schemas and
   protocols; make migrations resumable and backward-compatible where rollout requires it; protect
   integrity with constraints, transactions, idempotency, and tested rollback.
-- Dependencies and supply chain: prefer existing/platform capability; assess maintenance, license,
-  provenance, vulnerabilities, transitive weight, and lifecycle. Lock repository builds as the
-  ecosystem permits while keeping published consumer ranges intentional.
+- Dependencies and supply chain: prefer existing/platform capability; verify a new package's exact
+  registry identity because lookalike and hallucinated names are an active attack channel; assess
+  maintenance, license, provenance, vulnerabilities, transitive weight, and lifecycle. Lock repository
+  builds as the ecosystem permits while keeping published consumer ranges intentional.
 - Reliability and concurrency: set timeouts, cancellation, bounds, backpressure, ownership, retry
   limits, idempotency, and shutdown semantics. Never swallow errors or leak resources/background work.
 - Performance: correctness first; avoid obvious unbounded or quadratic work, N+1 access, and needless

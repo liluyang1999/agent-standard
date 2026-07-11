@@ -7,11 +7,12 @@ user, repository, and closer-scoped instructions still take precedence.
 
 - Existing work follows `Cargo.toml` `edition` and `rust-version`, the documented MSRV, and the
   workspace's target/feature policy. Do not migrate an edition or raise MSRV during an unrelated task.
-- Greenfield work selects a stable edition supported by the chosen toolchain and consistent with
-  the MSRV policy. Dependencies may use other editions because editions interoperate; an edition is
-  not itself a deployment-target contract, so validate target behavior separately. Pin the
-  development/CI toolchain with the repository's `rust-toolchain.toml` policy rather than relying
-  on a moving ambient `stable` when deterministic lint and build output matters.
+- Rust has no LTS channel; the durable baseline is the edition plus a pinned toolchain. Greenfield
+  work baselines on the 2024 edition with a current stable toolchain (1.97 as of 2026-07),
+  consistent with the MSRV policy. Dependencies may use other editions because editions
+  interoperate; an edition is not itself a deployment-target contract, so validate target behavior
+  separately. Pin the development/CI toolchain with the repository's `rust-toolchain.toml` policy
+  rather than relying on a moving ambient `stable` when deterministic lint and build output matters.
 - Libraries test their declared MSRV and a current supported stable toolchain. Applications test the
   exact toolchain and targets they deploy; consumer compatibility is a separate contract from local CI.
 - Keep workspace resolver, profiles, target configuration, and feature policy centralized. Run an

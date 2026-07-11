@@ -8,9 +8,10 @@ user, repository, and closer-scoped instructions still take precedence.
 - Existing work follows `requires-python`, classifiers, CI, and the documented deployment support
   matrix. Do not raise the minimum Python version during an unrelated change while that version is
   still part of the repository contract.
-- For greenfield work, select a currently supported stable CPython line and pin the exact local/CI
-  version. Libraries test both their declared minimum and the latest supported version; applications
-  test every version they actually deploy.
+- CPython has no LTS channel; each minor line gets about five years of support, so the newest
+  stable line is the greenfield baseline — 3.14 as of 2026-07. Pin the exact local/CI version.
+  Libraries test both their declared minimum and the latest supported version; applications test
+  every version they actually deploy.
 - Reuse the repository's environment and project manager (uv, Poetry, PDM, pip-tools, or another
   established choice) and its lock/resolution files. Work in an isolated environment, never the
   system interpreter environment.
@@ -60,9 +61,9 @@ user, repository, and closer-scoped instructions still take precedence.
   suitable executor and bound both concurrency and queue growth.
 - On standard GIL-enabled CPython builds, processes are usually the default for parallel CPU-bound
   Python code; threads remain useful for blocking I/O and native work that releases the GIL.
-- A free-threaded CPython build can run Python threads in parallel, but it is a separate deployment
-  choice. Verify extension/dependency compatibility, thread safety, memory cost, and benchmarked
-  benefit before relying on it.
+- A free-threaded CPython build can run Python threads in parallel and is officially supported
+  from 3.14, but it remains a separate, non-default deployment choice. Verify extension/dependency
+  compatibility, thread safety, memory cost, and benchmarked benefit before relying on it.
 - Treat executors, processes, tasks, and background threads as owned resources with explicit startup,
   cancellation, join, and failure-reporting behavior.
 

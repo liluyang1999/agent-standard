@@ -7,7 +7,9 @@
 
 - 既有工作遵守仓库的 Scala、JDK 与 binary compatibility（二进制兼容）策略。未经授权，不把局部
   改动变成 Scala 2.13 到 Scala 3 的迁移，也不提高 JDK 下限。
-- 全新应用选择目前受支持的 Scala 3 版本线；发布库在较长兼容窗口符合发布策略时优先选择 LTS 线。
+- 全新工作以最新可用 LTS 版本线为基准——截至 2026-07 即 3.3，继任的 3.9 LTS 尚处 release
+  candidate 阶段且要求 JDK 17+。应用可为新特性采用更新的 Scala Next 版本线；发布库在较长兼容
+  窗口符合发布策略时优先选择 LTS 线，并把 LTS 换代当作有计划的独立工作。
 - 沿用已提交的 sbt、Mill、Scala CLI 或 Gradle 入口及其版本声明。在开发与 CI 中固定受支持的
   JDK/toolchain，让本地和自动化构建采用相同解析结果。
 - 建立 warning 基线，让当前范围内的新告警使门禁失败。在 Scala 3 中，explicit nulls、

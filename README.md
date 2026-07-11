@@ -8,8 +8,7 @@ This repository is guidance, not enforcement: a host must load the files, and te
 such as permissions, CI, policy engines, and human review remain necessary.
 
 The English universal standard is [en/AGENTS.md](en/AGENTS.md); the complete Chinese counterpart
-is [zh/AGENTS.md](zh/AGENTS.md). User-visible changes are recorded in the
-[changelog](CHANGELOG.md).
+is [zh/AGENTS.md](zh/AGENTS.md). Change history lives in the repository's git log.
 
 ## Two-layer architecture
 
@@ -50,9 +49,8 @@ supports scoped instructions.
 
 ## Installation
 
-`install.ps1` supports Windows PowerShell 5.1 and PowerShell 7. CI verifies 5.1 plus the PowerShell
-7 runtime supplied by the current Windows and Linux GitHub-hosted runners. The script accepts only
-en or zh as an explicit locale selector; `cn` and all other selectors are rejected.
+`install.ps1` supports Windows PowerShell 5.1 and PowerShell 7. The script accepts only en or zh
+as an explicit locale selector; `cn` and all other selectors are rejected.
 
 These are the four primary invocation forms:
 
@@ -148,26 +146,25 @@ that every Claude or Copilot surface will auto-load `AGENTS.md`.
 To update an installed copy, update this repository and rerun the same installation command. The
 whole-directory replacement makes additions and removals in `languages/` deterministic.
 
-Run the local verification gate with Windows PowerShell 5.1:
+Before installing edited content, verify it locally:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\test-content.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\test-install.ps1
+.\install.ps1 en 'D:\Agent Config' -WhatIf
+.\install.ps1 zh 'D:\Agent Config' -WhatIf
 git diff --check
 ```
 
-With PowerShell 7, run:
-
-```powershell
-pwsh -NoProfile -File ./tests/test-content.ps1
-pwsh -NoProfile -File ./tests/test-install.ps1
-```
+`-WhatIf` validates the selected source tree and every destination without writing, so running it
+for both locales checks both trees; `git diff --check` catches whitespace errors. Also confirm the
+two locale trees stay structurally parallel: the same relative file paths, the same heading order,
+and a dispatch-table row in each `AGENTS.md` for every guide.
 
 To extend the standard with another language, add the same relative guide path to both locale
 trees, keep heading structure parallel, add the route and detection signals to both `AGENTS.md`
-files, update the content tests and documentation, and record the change in the changelog. Keep
-guides version-aware and conditional on the repository's supported toolchain rather than freezing
-temporary ecosystem defaults into universal rules.
+files, and update this README. Guides anchor greenfield guidance to a dated baseline — the newest
+LTS line, or the newest stable line where the ecosystem has no LTS — while staying conditional on
+each repository's declared toolchain for existing work; refresh the dated baselines as the
+ecosystems move.
 
 ## License
 
@@ -182,7 +179,7 @@ Agent Standard 是一套面向 AI 编码智能体、可移植且不绑定具体�
 技术控制仍不可缺少。
 
 英文通用准则位于 [en/AGENTS.md](en/AGENTS.md)，完整中文准则位于
-[zh/AGENTS.md](zh/AGENTS.md)，面向使用者的变化记录在[变更日志](CHANGELOG.md)中。
+[zh/AGENTS.md](zh/AGENTS.md)；变更历史保存在仓库的 git 提交记录中。
 
 ## 两层结构
 
@@ -222,8 +219,7 @@ zh/
 
 ## 安装
 
-`install.ps1` 同时支持 Windows PowerShell 5.1 与 PowerShell 7。CI 会验证 5.1，以及当前
-Windows/Linux GitHub-hosted runner 提供的 PowerShell 7 runtime。显式指定语言时，参数只能为
+`install.ps1` 同时支持 Windows PowerShell 5.1 与 PowerShell 7。显式指定语言时，参数只能为
 `en` 或 `zh`；`cn` 以及其他值都会被拒绝。
 
 四种主要调用方式如下：
@@ -311,24 +307,22 @@ Windows/Linux GitHub-hosted runner 提供的 PowerShell 7 runtime。显式指定
 更新已部署内容时，先更新本仓库，再重新执行原来的安装命令。由于 `languages/` 使用整个目录替换，
 新增和删除指南都能得到确定性同步。
 
-使用 Windows PowerShell 5.1 执行验证：
+安装修改后的内容之前，先在本地验证：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\test-content.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\test-install.ps1
+.\install.ps1 en 'D:\Agent Config' -WhatIf
+.\install.ps1 zh 'D:\Agent Config' -WhatIf
 git diff --check
 ```
 
-使用 PowerShell 7 执行验证：
-
-```powershell
-pwsh -NoProfile -File ./tests/test-content.ps1
-pwsh -NoProfile -File ./tests/test-install.ps1
-```
+`-WhatIf` 只验证所选源目录与全部目标而不写入，因此对两个语言各执行一次即可检查两棵源树；
+`git diff --check` 用于发现空白字符错误。同时确认两个语言版本保持结构对应：相对文件路径一致、
+标题顺序对应，且每份指南在两份 `AGENTS.md` 的分派表中都有对应行。
 
 扩展新的编程语言时，需要在两个语言版本中增加相同相对路径的指南，保持标题结构对应，在两份
-`AGENTS.md` 中补充分派规则和识别信号，更新内容测试与文档，并把变化写入变更日志。指南应根据
-仓库支持的工具链表达带条件的版本策略，不能把某一时点的生态默认值永久写成通用绝对规则。
+`AGENTS.md` 中补充分派规则和识别信号，并更新本 README。指南把全新工作的基准锚定在注明日期的
+最新 LTS 版本线上（生态没有 LTS 时锚定最新 stable 基线），对既有工作仍以仓库声明的工具链为
+条件；生态演进后应刷新这些注明日期的基准。
 
 ## 许可证
 
