@@ -1,71 +1,87 @@
 # TypeScript — Language Layer (load on demand)
 
-TypeScript is the baseline for all frontend and JS-ecosystem work — write new code in TypeScript
-with `strict` on. Treat plain JavaScript as a constrained legacy subset: don't start new work in
-it; when you must touch it, type it (`// @ts-check` + JSDoc, or migrate to `.ts`) rather than
-leave it untyped. Read this only when the task touches TypeScript. It applies on top of the global
-`AGENTS.md` (universal conduct + lifecycle craft); a repo's own rules win.
+Use this guide only when the task touches TypeScript. It extends the universal `AGENTS.md` and
+assumes normal JavaScript runtime semantics; platform, user, repository, and closer-scoped
+instructions still take precedence.
 
-## Toolchain & runtime
+## Runtime, compiler & toolchain
 
-- **TypeScript** with `"strict": true`, plus `noUncheckedIndexedAccess` and
-  `exactOptionalPropertyTypes`. Target a current Node LTS (22+); note Bun/Deno explicitly
-  if used.
-- **ESM** everywhere (`"type": "module"`). Define `exports` in `package.json`; declare
-  `engines`.
-- One package manager with a committed lockfile — **pnpm** preferred. **ESLint** (flat
-  config) + **Prettier**, or **Biome** for both. **Vitest** (or Jest) for tests. Bundle or
-  transpile with tsup/esbuild/Vite as needed.
+- Identify the real runtime and build runtime before selecting libraries or compiler settings:
+  Node, browser, Worker, Deno, Bun, and bundler-driven applications have different API contracts.
+- Existing work follows its declared TypeScript version, target, engine/browser matrix, package
+  manager, lockfile, and scripts. Do not migrate these as unrelated modernization.
+- Pin the compiler and runtime used by CI. Keep one intentional `tsconfig` inheritance graph rather
+  than duplicating flags across tools, packages, tests, and production builds.
+- Use a currently supported production runtime line appropriate to the deployment policy; do not
+  encode a transient Node major inequality as a permanent engineering rule.
 
-## Types
+## Types & runtime boundaries
 
-- No `any` — use `unknown` and narrow. Avoid the non-null `!` and unchecked `as`; if you
-  assert, justify it.
-- Model data with `type`/`interface`, discriminated unions, and `as const`; make `switch`
-  exhaustive (with a `never` check). Use `satisfies` to keep literals honest.
-- Validate all external input (network, env, files, user) at the boundary with a runtime
-  schema (**zod** / valibot) and infer the static type from it. The typed core trusts its
-  types.
+- Greenfield code starts with `strict`. Existing repositories adopt stricter checks against a
+  scoped baseline so a local task does not require unrelated codebase-wide suppression or repair.
+- Prefer `unknown` plus evidence-based narrowing over `any`. Isolate unavoidable `any` at a named
+  boundary; keep non-null assertions and `as` casts local and explain the invariant that proves them.
+- Enable checks such as `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` when the project
+  accepts their API and migration effects; do not toggle them incidentally in a focused change.
+- Validate network, environment, file, storage, user, and decoded input at runtime. A TypeScript
+  type disappears after compilation; reuse a schema library only when it earns its dependency cost.
+- Model state with discriminated unions, `satisfies`, literal types, and exhaustive `never` checks.
+  Distinguish absence, optional properties, explicit `undefined`, and `null` at public interfaces.
 
-## Idioms
+## Modules & public contracts
 
-- `const` by default; prefer immutability. Strict equality (`===`). Optional chaining `?.`
-  and nullish coalescing `??`. Early returns over deep nesting.
-- Named exports over default exports. Small modules with explicit public surfaces. Pure
-  functions where practical.
+- Set `module` and `moduleResolution` for the actual runtime or bundler. Keep TypeScript, test tools,
+  editor resolution, and emitted/runtime resolution aligned.
+- Preserve the repository's CommonJS or ESM contract. Migration, dual publishing, or extension
+  changes require consumer tests; adding `exports` can close previously reachable subpaths.
+- Define package entry points intentionally. Verify JavaScript runtime files, source maps, `types`,
+  declaration maps, and generated `.d.ts` declarations resolve through the same public paths.
+- Use project references only when they provide a real build or ownership boundary. Avoid barrel
+  files that create cycles, hide large dependency surfaces, or change tree-shaking behavior.
 
-## Async
+## Errors, async & resources
 
-- `async`/`await`, never raw `.then` chains for flow. Run independent work with
-  `Promise.all`; bound and cancel with `AbortController`.
-- No floating promises — `await` or explicitly handle every one. Treat an unhandled
-  rejection as a crash.
+- Throw `Error` instances or meaningful subclasses and preserve `cause`. For expected domain
+  outcomes, a typed result/discriminated union can be clearer than exceptions.
+- Await or deliberately observe every promise. Configure a no-floating-promises rule when the
+  codebase can enforce it without hiding intentional background work behind `void` everywhere.
+- Run independent operations concurrently only when ordering permits it. Apply bounded concurrency
+  to collections; `Promise.all` fails fast but does not cancel work already started.
+- Propagate an `AbortSignal` through every API that claims cancellation. Combine cancellation with
+  real timeouts and release timers, listeners, streams, sockets, workers, and handles in `finally`.
+- Define shutdown and partial-failure semantics for servers, queues, workers, and background tasks.
+  Required task failures must reach the application's failure policy.
 
-## Errors
+## Testing & verification
 
-- Throw `Error` (or subclasses), never strings or plain objects. Preserve the cause
-  (`new Error(msg, { cause })`). For expected failures at a boundary, a typed
-  `Result`-style return is fine.
+- Test runtime behavior, not only compiler acceptance. Use controlled unit tests plus real
+  integration tests for serialization, module resolution, package exports, and platform APIs.
+- Add compile-time/type tests for public generic or declaration behavior when a runtime assertion
+  cannot express the contract. Keep them pinned to the supported compiler range.
+- Frontend work verifies critical flows in a real supported browser, including accessibility and
+  keyboard behavior; Node/Worker targets get smoke tests against their actual built output.
+- Test exhaustive state handling, boundary rejection, cancellation, timeout, bounded concurrency,
+  shutdown, and unhandled-failure behavior. Use injected clocks/randomness where determinism matters.
+- Run repository scripts for formatting/linting, `tsc --noEmit` or the established type-check target,
+  tests, and production build. A bundler succeeding does not prove declarations or types are valid.
 
-## Testing
+## Dependencies, build & publishing
 
-- Vitest: test behavior and public contracts. No real network or clock in unit tests — fake
-  them (e.g. MSW for HTTP, an injected clock). Keep tests deterministic and parallel-safe.
-
-## Build & packaging
-
-- Build with `tsc` / tsup / esbuild / Vite. Ship ESM plus type declarations (`.d.ts`); set
-  `exports`, `types`, and `files` in `package.json` so consumers get the built output, not your
-  source.
-- Libraries: publish with `npm publish --provenance` and a clean `files` allowlist (never an
-  `.env` or secrets). Applications: bundle for the target runtime. The committed lockfile drives
-  reproducible installs; run lint, type-check, test, and build in CI.
+- Use the existing package manager and frozen/immutable lockfile install in CI. Keep runtime and
+  development dependencies correctly classified; public libraries express peer/consumer ranges
+  deliberately rather than copying application pins.
+- Match transforms and polyfills to the runtime/browser matrix. Do not downlevel or polyfill APIs
+  without testing semantic and bundle-size effects.
+- Generate declarations with `tsc` or a declaration-aware tool; many fast transpilers and bundlers
+  erase types without producing a valid declaration surface.
+- Before an explicitly authorized publish, inspect the packed files, `exports`, declaration paths,
+  runtime formats, metadata, source maps, provenance support, and a clean consumer install.
 
 ## Common pitfalls
 
-- `==` / coercion surprises; `NaN`; floating-point money (use integers or a decimal type).
-- Dates and timezones — use a vetted date library (or `Temporal` where natively available or
-  polyfilled), not raw `Date` math.
-- `this` binding; accidental mutation of shared state.
-- `any` leaking in through an untyped dependency; unvalidated `JSON.parse`.
-- Unhandled promise rejections; a forgotten `await`.
+- Turning on strict flags globally during an unrelated edit, then masking failures with `any`.
+- Trusting a TypeScript type as runtime validation, or allowing one untyped dependency to leak `any`.
+- Mismatched `moduleResolution`, compiler, test runner, bundler, and Node/browser behavior.
+- Breaking CommonJS or ESM consumers with an untested `exports` map or extension change.
+- Floating promises, unbounded concurrency, missing AbortSignal propagation, and leaked handles.
+- Incorrect optional-property semantics, unsafe assertions, ambient time zones, and floating-point money.

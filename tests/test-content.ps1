@@ -80,4 +80,27 @@ Invoke-TestCase 'JavaScript is first-class across runtime targets' {
     }
 }
 
+Invoke-TestCase 'TypeScript guidance is strict but compatibility-aware' {
+    foreach ($locale in @('en', 'zh')) {
+        $path = Join-Path $RepoRoot "$locale/languages/typescript.md"
+        $text = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+
+        foreach ($pattern in @(
+            'strict',
+            'unknown',
+            'runtime',
+            'moduleResolution',
+            'CommonJS',
+            'ESM',
+            'declaration',
+            'AbortSignal|AbortController',
+            'bounded'
+        )) {
+            Assert-Match $text $pattern "TypeScript guide $path is missing [$pattern]"
+        }
+
+        Assert-NotMatch $text 'baseline for all frontend|plain JavaScript.*legacy|ESM everywhere|Node LTS \(22\+\)' 'TypeScript guidance contains an absolute or stale rule'
+    }
+}
+
 Complete-TestRun
