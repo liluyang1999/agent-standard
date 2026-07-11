@@ -157,4 +157,86 @@ Invoke-TestCase 'Rust guidance is explicit about MSRV safety and resolution' {
     }
 }
 
+$ExpectedGuides = @(
+    'java.md',
+    'scala.md',
+    'python.md',
+    'javascript.md',
+    'typescript.md',
+    'rust.md'
+)
+
+Invoke-TestCase 'Universal cores are compact and route all six languages' {
+    foreach ($locale in @('en', 'zh')) {
+        $agents = Join-Path $RepoRoot "$locale/AGENTS.md"
+        $bytes = [IO.File]::ReadAllBytes($agents)
+        $text = New-Object Text.UTF8Encoding($false, $true)
+        $text = $text.GetString($bytes)
+
+        Assert-True ($bytes.Length -le 16384) "$agents exceeds 16 KiB"
+        Assert-True (([regex]::Matches($text, "`n").Count + 1) -le 200) "$agents exceeds 200 lines"
+        Assert-NotMatch $text "`r" "$agents must use LF"
+
+        foreach ($guide in $ExpectedGuides) {
+            Assert-Match $text ([regex]::Escape("languages/$guide")) "$agents does not route $guide"
+            Assert-PathExists (Join-Path $RepoRoot "$locale/languages/$guide") "Missing routed guide $guide"
+        }
+
+        foreach ($pattern in @(
+            'platform',
+            'untrusted',
+            'review',
+            'diagnos',
+            'release',
+            'evidence',
+            'user changes'
+        )) {
+            Assert-Match $text $pattern "$agents is missing [$pattern]"
+        }
+
+        foreach ($extension in @(
+            '*.java',
+            '*.scala',
+            '*.py',
+            '*.js',
+            '*.jsx',
+            '*.mjs',
+            '*.cjs',
+            '*.ts',
+            '*.tsx',
+            '*.mts',
+            '*.cts',
+            '*.rs'
+        )) {
+            Assert-Match $text ([regex]::Escape($extension)) "$agents does not route extension $extension"
+        }
+
+        Assert-NotMatch $text 'user.*win over everything|only the user can authorize crossing|skip no phase|work on a branch' "$agents retains an unsafe absolute"
+    }
+}
+
+Invoke-TestCase 'Locale trees and heading levels are parallel' {
+    $enRoot = Join-Path $RepoRoot 'en'
+    $zhRoot = Join-Path $RepoRoot 'zh'
+    $enFiles = Get-ChildItem -LiteralPath $enRoot -File -Recurse |
+        ForEach-Object { $_.FullName.Substring($enRoot.Length + 1).Replace('\', '/') } |
+        Sort-Object
+    $zhFiles = Get-ChildItem -LiteralPath $zhRoot -File -Recurse |
+        ForEach-Object { $_.FullName.Substring($zhRoot.Length + 1).Replace('\', '/') } |
+        Sort-Object
+
+    Assert-Equal ($enFiles -join '|') ($zhFiles -join '|') 'Locale file sets differ'
+
+    foreach ($relative in $enFiles) {
+        $enHeadings = Get-Content -LiteralPath (Join-Path $enRoot $relative) -Encoding UTF8 |
+            Where-Object { $_ -match '^#{1,6} ' } |
+            ForEach-Object { ([regex]::Match($_, '^#+')).Value.Length }
+        $zhHeadings = Get-Content -LiteralPath (Join-Path $zhRoot $relative) -Encoding UTF8 |
+            Where-Object { $_ -match '^#{1,6} ' } |
+            ForEach-Object { ([regex]::Match($_, '^#+')).Value.Length }
+
+        Assert-Equal ($enHeadings -join ',') ($zhHeadings -join ',') "Heading structure differs for $relative"
+    }
+}
+
 Complete-TestRun
