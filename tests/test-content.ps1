@@ -130,4 +130,31 @@ Invoke-TestCase 'Python guidance is version-aware and free-threading-aware' {
     }
 }
 
+Invoke-TestCase 'Rust guidance is explicit about MSRV safety and resolution' {
+    foreach ($locale in @('en', 'zh')) {
+        $path = Join-Path $RepoRoot "$locale/languages/rust.md"
+        $text = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+
+        foreach ($pattern in @(
+            'edition',
+            'rust-version|MSRV',
+            'rust-toolchain',
+            'SAFETY',
+            'TryFrom',
+            'Cargo.lock',
+            'consumer',
+            'cancel',
+            'bounded',
+            'Miri',
+            'fuzz',
+            'workspace',
+            'all-targets'
+        )) {
+            Assert-Match $text $pattern "Rust guide $path is missing [$pattern]"
+        }
+
+        Assert-NotMatch $text 'tokio is the default|libraries leave it flexible|it wraps in release' 'Rust guide contains an absolute or obsolete rule'
+    }
+}
+
 Complete-TestRun
