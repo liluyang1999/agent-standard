@@ -103,4 +103,31 @@ Invoke-TestCase 'TypeScript guidance is strict but compatibility-aware' {
     }
 }
 
+Invoke-TestCase 'Python guidance is version-aware and free-threading-aware' {
+    foreach ($locale in @('en', 'zh')) {
+        $path = Join-Path $RepoRoot "$locale/languages/python.md"
+        $text = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+
+        foreach ($pattern in @(
+            'requires-python',
+            'supported',
+            'minimum',
+            'latest',
+            'pyproject.toml',
+            'Any',
+            'TaskGroup',
+            'timeout',
+            'cancel',
+            'ExceptionGroup',
+            'free-thread',
+            'py.typed',
+            'wheel'
+        )) {
+            Assert-Match $text $pattern "Python guide $path is missing [$pattern]"
+        }
+
+        Assert-NotMatch $text '3\.12\+|never use print|threads buy little under the GIL|uv-built virtual environment' 'Python guide contains a stale or absolute rule'
+    }
+}
+
 Complete-TestRun

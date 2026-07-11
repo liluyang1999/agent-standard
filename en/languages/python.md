@@ -1,85 +1,102 @@
 # Python — Language Layer (load on demand)
 
-Modern, typed, tooling-first Python. Read this only when the task touches Python. It applies on
-top of the global `AGENTS.md` (universal conduct + lifecycle craft); a repo's own rules win.
+Use this guide only when the task touches Python. It extends the universal `AGENTS.md`; platform,
+user, repository, and closer-scoped instructions still take precedence.
 
-## Toolchain & version
+## Version & toolchain
 
-- Target a supported CPython (3.12+; prefer the current stable). State the floor in
-  `pyproject.toml`.
-- One project manager: **uv** (fast, lockfile-based) — or Poetry/PDM if already in use.
-  Always work in a virtual environment; never install into system Python.
-- `pyproject.toml` (PEP 621) is the single source of project metadata. No `setup.py` /
-  `setup.cfg` for new work.
-- **Ruff** for both lint and format (replaces black + isort + flake8). **mypy** or
-  **pyright** in strict mode. **pytest** for tests.
+- Existing work follows `requires-python`, classifiers, CI, and the documented deployment support
+  matrix. Do not raise the minimum Python version during an unrelated change while that version is
+  still part of the repository contract.
+- For greenfield work, select a currently supported stable CPython line and pin the exact local/CI
+  version. Libraries test both their declared minimum and the latest supported version; applications
+  test every version they actually deploy.
+- Reuse the repository's environment and project manager (uv, Poetry, PDM, pip-tools, or another
+  established choice) and its lock/resolution files. Work in an isolated environment, never the
+  system interpreter environment.
+- For new packages, centralize build metadata and tool configuration in `pyproject.toml`. Keep an
+  existing valid backend or programmatic setup hook when required; do not run legacy
+  `python setup.py ...` commands as the build interface.
 
-## Layout
+## Layout, types & data
 
-- `src/` layout (`src/pkg/…`) so tests run against the installed package, not the working
-  directory.
-- Keep modules small and free of import cycles. Side effects belong in functions, not at
-  import time.
+- Choose layout from the deliverable: a `src/` layout is useful for installable distributions, but
+  it is not mandatory for a single-file tool or every application. Tests should import the same
+  package shape users execute.
+- Keep modules cohesive and avoid import-time I/O, registration, environment reads, and other hidden
+  side effects. Break import cycles by correcting ownership rather than adding local imports blindly.
+- Annotate public interfaces and important internal boundaries. New code can use a strict checker;
+  existing code adopts a scoped baseline. Isolate `Any` and untyped dependencies instead of letting
+  them erase checks through the core.
+- Type to the real contract: `Sequence`/`Mapping` for read-only capabilities, concrete mutable types
+  when mutation is required, `Protocol` for structural behavior, and dataclasses/`TypedDict` for
+  records. Use precise unions and narrow them explicitly.
+- Prefer immutable value objects when they fit (`@dataclass(frozen=True, slots=True)`), but do not
+  force immutability onto entities whose identity and lifecycle are intentionally mutable.
 
-## Types & safety
+## Boundaries, errors & resources
 
-- Annotate every public function, method, and dataclass field. Run the type-checker in CI
-  and keep it green.
-- Prefer precise types: `Sequence`/`Mapping` over `list`/`dict` in signatures, `X | None`
-  unions, `Literal`, `Protocol` for structural typing, `TypedDict`/dataclasses for records.
-  Avoid `Any`; isolate it where unavoidable.
-- Validate external data at the boundary (pydantic, or dataclasses + explicit checks).
-  Inside the typed core, trust your types.
-
-## Idioms
-
-- PEP 8 via Ruff — don't hand-format. f-strings for interpolation. `pathlib` over
-  `os.path`. Comprehensions when they read clearly, loops when they don't.
-- `dataclasses`/`enum` for structured values; `@dataclass(frozen=True, slots=True)` for
-  value objects. Context managers (`with`) for every resource.
-- EAFP over LBYL where it's idiomatic. Use `logging`, never `print`, for diagnostics.
-- Never use a mutable default argument (`def f(x=[])`). Bind loop variables explicitly when
-  capturing them in closures.
-
-## Errors
-
-- Raise specific exception types; define a small exception hierarchy for your package.
-  Never a bare `except:` — catch the narrowest type that fits.
-- Preserve context with `raise NewError(...) from err`. Don't use exceptions for normal
-  control flow.
+- Validate and normalize network, environment, file, database, user, and decoded input at the trust
+  boundary. Use explicit checks or an established validation library; do not add a dependency solely
+  to validate a trivial shape.
+- Raise specific exceptions with actionable messages. Preserve causes with `raise ... from err`, and
+  keep package exception hierarchies small enough for callers to handle intentionally.
+- Use narrow, idiomatic EAFP when it makes the happy path clearer; do not use broad exceptions to hide
+  ordinary branching, programmer errors, or hot-path control flow. Never use a bare `except:`.
+- Own resources with context managers (`with`/`async with`) or an `ExitStack`. State ownership when a
+  function accepts or returns a stream, session, iterator, executor, or other closeable object.
+- Use `logging` for diagnostics and observability; `print` remains appropriate for intentional CLI
+  output. Never log secrets, tokens, or unbounded sensitive payloads.
 
 ## Concurrency
 
-- IO-bound → `asyncio` (use `asyncio.TaskGroup` for structured concurrency); never block
-  the event loop with sync IO or CPU work.
-- CPU-bound → `multiprocessing` / `concurrent.futures` processes; threads buy little under
-  the GIL except for blocking IO.
+- In async code, use structured lifetimes such as `asyncio.TaskGroup`, explicit `asyncio.timeout`,
+  and clear shutdown rules. Propagate cancellation, clean up in `finally`, and handle an
+  `ExceptionGroup` without silently discarding sibling failures.
+- Do not block the event loop with synchronous I/O or CPU work. Move unavoidable blocking calls to a
+  suitable executor and bound both concurrency and queue growth.
+- On standard GIL-enabled CPython builds, processes are usually the default for parallel CPU-bound
+  Python code; threads remain useful for blocking I/O and native work that releases the GIL.
+- A free-threaded CPython build can run Python threads in parallel, but it is a separate deployment
+  choice. Verify extension/dependency compatibility, thread safety, memory cost, and benchmarked
+  benefit before relying on it.
+- Treat executors, processes, tasks, and background threads as owned resources with explicit startup,
+  cancellation, join, and failure-reporting behavior.
 
-## Testing
+## Testing & verification
 
-- `pytest`: small functions, `fixtures` for setup, `parametrize` for cases. No shared
-  mutable state between tests.
-- Prefer fakes over deep mocking; mock only at boundaries you own. Property-based tests
-  (`hypothesis`) for pure logic where they pay.
+- Reuse the repository's pytest/unittest stack. Keep tests focused on behavior; use fixtures for
+  lifecycle, parametrization for meaningful cases, and property-based tests where generated inputs
+  expose invariants more effectively.
+- Prefer small fakes at owned boundaries over deep patch chains. Keep real integration tests for
+  database drivers, serialization, filesystem behavior, async cancellation, packaging, and native
+  extensions when those contracts matter.
+- Make time, randomness, locale, environment, and concurrency controllable. Test timeout, cancel,
+  cleanup, and partial-failure behavior, not only successful return values.
+- Run repository commands for format/lint, type checking, tests, build, and supported-version matrix.
+  Keep the same commands in CI and fail on new warnings within the agreed baseline.
 
-## Dependencies
+## Dependencies, build & publishing
 
-- Lockfile committed; pin via the manager. Keep the dependency set minimal; prefer the
-  standard library.
-
-## Build & packaging
-
-- Build with PEP 517 (`python -m build` → sdist + wheel); pick one backend in `pyproject.toml`
-  (hatchling, flit, or pdm-backend). Publish with `twine` or `uv publish`; never commit build
-  artifacts.
-- Applications ship from the committed lockfile for reproducible installs — as a container or a
-  `uv`-built virtual environment — and pin the Python version. Run format, type-check, and tests
-  in CI on the same commands you use locally.
+- Applications commit the ecosystem-appropriate lock/resolution state and reconstruct an environment
+  from it on the target. Do not copy a virtual environment as a generally portable artifact because
+  it commonly embeds interpreter and absolute paths.
+- Libraries express intentional compatible ranges for consumers while locking or constraining the
+  repository's own CI as appropriate. Test the lower bound when it is promised, plus a current
+  resolution that detects dependency drift.
+- Build through PEP 517 using the backend the project needs. Inspect both sdist and wheel, install them
+  into a clean environment, and include `py.typed` when a typed library promises inline types.
+- Native extensions test the supported interpreter/ABI and operating-system matrix and produce the
+  necessary wheels; a local source build is not evidence that release artifacts are portable.
+- Publish only with explicit authorization. Verify metadata, file lists, licenses, signatures or
+  provenance policy, and a clean consumer installation before upload.
 
 ## Common pitfalls
 
-- Mutable default arguments; late-binding closures in loops.
-- `==` vs `is` (use `is` only for `None` and other singletons).
-- Import-time side effects and circular imports.
-- Catching `Exception` too broadly; swallowing tracebacks.
-- Assuming threads give CPU parallelism (the GIL says otherwise).
+- Raising `requires-python`, replacing the project manager, or enabling strict checks across the
+  repository during a focused task.
+- Mutable default arguments, late-bound loop closures, import-time side effects, and circular imports.
+- Confusing `is` with equality, swallowing tracebacks, catching `Exception` too broadly, or logging secrets.
+- Blocking the event loop, losing cancellation, leaking tasks/executors, or leaving queues unbounded.
+- Assuming either GIL-enabled or free-threaded behavior without checking the deployed interpreter.
+- Shipping an untested sdist/wheel or copying a virtual environment between machines.
