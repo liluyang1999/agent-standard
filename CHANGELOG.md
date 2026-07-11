@@ -14,8 +14,9 @@ versioned releases; changes remain under `Unreleased` until a release policy is 
   Scala, Python, JavaScript, TypeScript, and Rust.
 - Removed `jvm.md`; Java and Scala now have independent guidance and dispatch rules.
 - Corrected time-sensitive and over-broad language claims, including Java preview structured
-  concurrency, Node release-policy assumptions, Python free-threading, Rust `Cargo.lock` policy,
-  and Scala build, compatibility, and cross-publishing semantics.
+  concurrency, Node release-policy assumptions, Python free-threading and version-gated asyncio
+  APIs, Rust `Cargo.lock` policy, and Scala 2.13/3 syntax, build, compatibility, and
+  cross-publishing semantics.
 - Enforced parallel English/Chinese file sets and heading structures so the bilingual distribution
   remains reviewable rather than drifting into summary translations.
 

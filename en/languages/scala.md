@@ -11,18 +11,22 @@ user, repository, and closer-scoped instructions still take precedence.
   should prefer an LTS line when its longer compatibility window fits the release policy.
 - Reuse the committed sbt, Mill, Scala CLI, or Gradle entry point and its version declarations.
   Pin a supported JDK/toolchain in development and CI so local and automated builds resolve alike.
-- Establish a warning baseline and make new warnings fail the applicable gate. Options such as
-  explicit nulls and `-Wsafe-init` have adoption costs; introduce them deliberately and incrementally.
+- Establish a warning baseline and make new warnings fail the applicable gate. On Scala 3, options
+  such as explicit nulls and `-Wsafe-init` have adoption costs; introduce them deliberately and
+  incrementally.
 
 ## Types, data & effects
 
-- Prefer `val`, immutable collections, case classes, enums, and sealed algebraic data types. Make
+- Prefer `val`, immutable collections, case classes, and sealed algebraic data types. In Scala 3,
+  an enum can express a closed sum type; in Scala 2.13, use an equivalent sealed hierarchy. Make
   pattern matches exhaustive and avoid partial functions unless partiality is the explicit contract.
 - Model ordinary absence and expected domain failure with `Option` and `Either` (or the established
   typed error channel). Reserve exceptions for defects, infrastructure failures, and Java interop
   boundaries where exception semantics are part of the dependency contract.
-- Keep `given`/`using`, extensions, opaque types, and operators discoverable. Type-class machinery
-  should remove repetition or encode a law, not hide control flow in an implicit search graph.
+- In Scala 3, keep `given`/`using`, extensions, opaque types, and operators discoverable. In Scala
+  2.13, apply the same rule to established implicit, value-class, and extension-method patterns.
+  Type-class machinery should remove repetition or encode a law, not hide control flow in a search
+  graph.
 - In functional code, an effect such as `F[A]` may be the core's honest description of work. Keep
   interpretation and unsafe execution at application boundaries; do not adopt cats-effect or ZIO
   merely to wrap otherwise simple synchronous code.

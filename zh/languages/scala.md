@@ -10,17 +10,19 @@
 - 全新应用选择目前受支持的 Scala 3 版本线；发布库在较长兼容窗口符合发布策略时优先选择 LTS 线。
 - 沿用已提交的 sbt、Mill、Scala CLI 或 Gradle 入口及其版本声明。在开发与 CI 中固定受支持的
   JDK/toolchain，让本地和自动化构建采用相同解析结果。
-- 建立 warning 基线，让当前范围内的新告警使门禁失败。explicit nulls、`-Wsafe-init` 等选项有
-  引入成本，应经过决策后渐进采用。
+- 建立 warning 基线，让当前范围内的新告警使门禁失败。在 Scala 3 中，explicit nulls、
+  `-Wsafe-init` 等选项有引入成本，应经过决策后渐进采用。
 
 ## 类型、数据与效果
 
-- 优先 `val`、不可变集合、case class、enum 与 sealed 代数数据类型。让模式匹配穷尽；只有当偏性
-  就是显式契约时才使用 partial function。
+- 优先 `val`、不可变集合、case class 与 sealed 代数数据类型。在 Scala 3 中可用 enum 表达封闭
+  sum type；Scala 2.13 则使用等价的 sealed 层级。让模式匹配穷尽；只有当偏性就是显式契约时才
+  使用 partial function。
 - 普通缺失与可预期领域失败用 `Option`、`Either`（或项目既有 typed error channel）建模。异常保留
   给 defect、基础设施失败，以及异常语义属于依赖契约的 Java 互操作边界。
-- 让 `given`/`using`、extension、opaque type 与运算符保持可发现。类型类机制应消除重复或编码定律，
-  不能把控制流埋进 implicit 搜索图。
+- Scala 3 的 `given`/`using`、extension、opaque type 与运算符应保持可发现；Scala 2.13 的既有
+  implicit、value class 与 extension method 模式遵守同一原则。类型类机制应消除重复或编码定律，
+  不能把控制流埋进搜索图。
 - 在函数式代码中，`F[A]` 等效果可以诚实描述核心中的工作；把解释和 unsafe 执行留在应用边界。
   不要为了包裹简单同步代码而无谓引入 cats-effect 或 ZIO。
 

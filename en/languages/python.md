@@ -50,9 +50,12 @@ user, repository, and closer-scoped instructions still take precedence.
 
 ## Concurrency
 
-- In async code, use structured lifetimes such as `asyncio.TaskGroup`, explicit `asyncio.timeout`,
-  and clear shutdown rules. Propagate cancellation, clean up in `finally`, and handle an
-  `ExceptionGroup` without silently discarding sibling failures.
+- When the declared minimum is Python 3.11 or newer, use structured lifetimes such as
+  `asyncio.TaskGroup`, explicit `asyncio.timeout`, and clear shutdown rules; handle an
+  `ExceptionGroup` without silently discarding sibling failures. If older supported versions
+  remain, use the repository's compatible lifecycle and timeout pattern or a vetted backport, and
+  do not import 3.11-only APIs unguarded. In every version, propagate cancellation and clean up in
+  `finally`.
 - Do not block the event loop with synchronous I/O or CPU work. Move unavoidable blocking calls to a
   suitable executor and bound both concurrency and queue growth.
 - On standard GIL-enabled CPython builds, processes are usually the default for parallel CPU-bound

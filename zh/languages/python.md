@@ -42,8 +42,10 @@
 
 ## 并发
 
-- 异步代码使用 `asyncio.TaskGroup` 等结构化生命周期、显式 `asyncio.timeout` 与明确 shutdown 规则。
-  传播 cancellation，在 `finally` 清理，并处理 `ExceptionGroup`，不能静默丢弃兄弟任务失败。
+- 当声明的 minimum 为 Python 3.11 或更高版本时，异步代码使用 `asyncio.TaskGroup` 等结构化生命
+  周期、显式 `asyncio.timeout` 与明确 shutdown 规则，并处理 `ExceptionGroup`，不能静默丢弃兄弟
+  任务失败。如果仍支持更旧版本，应沿用仓库兼容的生命周期与 timeout 模式或经过验证的 backport，
+  不得无保护地 import 仅 3.11 提供的 API。所有版本都要传播 cancellation，并在 `finally` 清理。
 - 不用同步 IO 或 CPU 工作阻塞 event loop。无法避免的阻塞调用移到合适 executor，并对并发和 queue
   增长都设置上限。
 - 在标准 GIL-enabled CPython 中，CPU-bound Python 并行通常优先进程；线程仍适合阻塞 IO 与会释放

@@ -81,6 +81,7 @@ Invoke-TestCase 'Java guides are explicit and safe' {
         }
 
         Assert-Match $text '(?s)Structured concurrency.{0,220}preview.{0,220}--enable-preview' 'Java structured-concurrency status lacks an explicit preview contract'
+        Assert-Match $text '(?s)JDK 24.{0,260}synchronized' 'Java virtual-thread pinning guidance is not JDK-version-aware'
         Assert-NotMatch $text 'Optional.*,?\s*never\s+null' 'Optional guidance is too absolute'
     }
 }
@@ -93,6 +94,7 @@ Invoke-TestCase 'Scala guides are separate from Java guidance' {
 
         foreach ($pattern in @(
             'Scala 3',
+            'Scala 2\.13',
             'LTS',
             'sbt|Mill|Scala CLI|Gradle',
             'Option',
@@ -107,6 +109,8 @@ Invoke-TestCase 'Scala guides are separate from Java guidance' {
         }
 
         Assert-Match $text '(?s)Scala 3.{0,240}LTS' 'Scala version guidance lacks an application/library LTS distinction'
+        Assert-Match $text '(?s)(Scala 3.{0,180}enum|enum.{0,180}Scala 3)' 'Scala 3-only enum guidance is not version-qualified'
+        Assert-Match $text '(?s)(Scala 3.{0,180}given.{0,20}using|given.{0,20}using.{0,180}Scala 3)' 'Scala 3-only contextual-feature guidance is not version-qualified'
         Assert-NotMatch $text 'all Scala.*BOM|Scala.*virtual threads' 'Java-only guidance leaked into Scala'
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $RepoRoot "$locale/languages/jvm.md"))) 'jvm.md must be removed'
     }
@@ -171,6 +175,7 @@ Invoke-TestCase 'Python guidance is version-aware and free-threading-aware' {
 
         foreach ($pattern in @(
             'requires-python',
+            '3\.11',
             'supported',
             'minimum',
             'latest',
@@ -216,6 +221,7 @@ Invoke-TestCase 'Rust guidance is explicit about MSRV safety and resolution' {
         }
 
         Assert-Match $text '(?s)Cargo\.lock.{0,420}(consumer|\u4E0B\u6E38)' 'Rust lockfile guidance lacks downstream-consumer semantics'
+        Assert-Match $text '(?s)(dependencies.{0,120}other editions|\u4F9D\u8D56.{0,120}\u4E0D\u540C edition)' 'Rust edition guidance incorrectly couples dependency editions'
         Assert-NotMatch $text 'tokio is the default|libraries leave it flexible|it wraps in release' 'Rust guide contains an absolute or obsolete rule'
     }
 }
@@ -288,6 +294,10 @@ Invoke-TestCase 'Locale trees and heading levels are parallel' {
         ForEach-Object { $_.FullName.Substring($zhRoot.Length + 1).Replace('\', '/') } |
         Sort-Object
 
+    $expectedLocaleFiles = @('AGENTS.md') + @($ExpectedGuides | ForEach-Object { "languages/$_" })
+    $expectedLocaleFiles = @($expectedLocaleFiles | Sort-Object)
+    Assert-Equal ($expectedLocaleFiles -join '|') ($enFiles -join '|') 'English locale tree must contain exactly AGENTS.md and six guides'
+    Assert-Equal ($expectedLocaleFiles -join '|') ($zhFiles -join '|') 'Chinese locale tree must contain exactly AGENTS.md and six guides'
     Assert-Equal ($enFiles -join '|') ($zhFiles -join '|') 'Locale file sets differ'
 
     foreach ($relative in $enFiles) {
@@ -376,7 +386,7 @@ Invoke-TestCase 'README documents both locales and the exact install boundary' {
         'two-layer',
         'on-demand',
         'manual deployment',
-        'only en or zh',
+        'only\s+en or zh',
         'managed scope only',
         'whole-directory replacement',
         'other target content remains untouched',
@@ -384,7 +394,10 @@ Invoke-TestCase 'README documents both locales and the exact install boundary' {
         'update',
         'verify',
         'extend',
-        'No license has been selected'
+        'No license has been selected',
+        'content-level',
+        'exclusive control',
+        'local process'
     )
     $installExamples = @(
         '(?m)^\.\\install\.ps1$',

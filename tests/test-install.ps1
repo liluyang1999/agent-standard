@@ -471,7 +471,7 @@ try {
         Assert-Throws { & $nestedSourceInstall en (Join-Path $TestRoot 'nested source dry target') -WhatIf } 'reparse|symbolic|link' 'A nested source reparse point was accepted'
     }
 
-    Invoke-TestCase 'A failure after languages replacement restores managed content only' {
+    Invoke-TestCase 'Managed transaction failures restore or retain recoverable content' {
         $fixture = Join-Path $TestRoot 'rollback fixture'
         [IO.Directory]::CreateDirectory($fixture) | Out-Null
         Copy-Item -LiteralPath (Join-Path $RepoRoot 'en') -Destination (Join-Path $fixture 'en') -Recurse -Force
@@ -500,6 +500,82 @@ try {
         Assert-Equal $agentsBefore (Get-Hash $agents) 'AGENTS.md was not restored'
         Assert-Equal $languagesBefore (Get-DirectoryManifest $languages) 'languages was not restored'
         Assert-Equal $sentinelBefore (Get-FileSnapshot $sentinel) 'Unrelated sentinel changed during rollback'
+
+        $newTarget = Join-Path $TestRoot 'rollback new target'
+        Assert-Throws { & $instrumentedInstall en $newTarget } 'Injected failure' 'New-target rollback injection did not fail'
+        Assert-True (-not (Test-Path -LiteralPath $newTarget)) 'A failed installation left a newly created target behind'
+
+        $afterAgentsInstall = Join-Path $fixture 'install-after-agents.ps1'
+        $afterAgentsMarker = '        # Verify committed content before discarding rollback state.'
+        $afterAgentsText = Get-Content -LiteralPath $InstallPath -Raw
+        Assert-Match $afterAgentsText ([regex]::Escape($afterAgentsMarker)) 'After-AGENTS injection marker is missing'
+        $afterAgentsReplacement = "        throw 'Injected failure after AGENTS replacement'`n$afterAgentsMarker"
+        $afterAgentsText = $afterAgentsText.Replace($afterAgentsMarker, $afterAgentsReplacement)
+        [IO.File]::WriteAllText($afterAgentsInstall, $afterAgentsText, [Text.Encoding]::ASCII)
+
+        Assert-Throws { & $afterAgentsInstall en $target } 'Injected failure after AGENTS' 'After-AGENTS transaction did not fail'
+        Assert-Equal $agentsBefore (Get-Hash $agents) 'AGENTS.md was not restored after its replacement'
+        Assert-Equal $languagesBefore (Get-DirectoryManifest $languages) 'languages was not restored after AGENTS replacement'
+        Assert-Equal $sentinelBefore (Get-FileSnapshot $sentinel) 'Unrelated sentinel changed after AGENTS replacement'
+
+        $rollbackFailureInstall = Join-Path $fixture 'install-rollback-failure.ps1'
+        $restoreMarker = '    # Recreate the target only from managed backup content.'
+        $rollbackFailureText = Get-Content -LiteralPath $InstallPath -Raw
+        Assert-Match $rollbackFailureText ([regex]::Escape($marker)) 'Commit injection marker is missing for rollback-failure test'
+        Assert-Match $rollbackFailureText ([regex]::Escape($restoreMarker)) 'Restore injection marker is missing'
+        $rollbackFailureText = $rollbackFailureText.Replace($marker, $replacement)
+        $restoreReplacement = "    throw 'Injected rollback failure'`n$restoreMarker"
+        $rollbackFailureText = $rollbackFailureText.Replace($restoreMarker, $restoreReplacement)
+        [IO.File]::WriteAllText($rollbackFailureInstall, $rollbackFailureText, [Text.Encoding]::ASCII)
+
+        $rollbackFailureTarget = Join-Path $TestRoot 'rollback failure target'
+        $rollbackFailureAgents = Join-Path $rollbackFailureTarget 'AGENTS.md'
+        $rollbackFailureLanguages = Join-Path $rollbackFailureTarget 'languages'
+        $rollbackFailureSentinel = Join-Path $rollbackFailureTarget 'settings.json'
+        Write-AsciiFile $rollbackFailureAgents 'recovery agents'
+        Write-AsciiFile (Join-Path $rollbackFailureLanguages 'recovery.md') 'recovery language'
+        Write-AsciiFile $rollbackFailureSentinel '{"keep":true}'
+        $recoveryAgentsHash = Get-Hash $rollbackFailureAgents
+        $recoveryLanguagesManifest = Get-DirectoryManifest $rollbackFailureLanguages
+        $recoverySentinelSnapshot = Get-FileSnapshot $rollbackFailureSentinel
+
+        $rollbackMessage = $null
+        try {
+            & $rollbackFailureInstall en $rollbackFailureTarget
+        }
+        catch {
+            $rollbackMessage = $_.Exception.Message
+        }
+        Assert-True (-not [string]::IsNullOrEmpty($rollbackMessage)) 'Rollback-failure injection did not fail'
+        Assert-Match $rollbackMessage 'Injected failure after languages replacement' 'Original install failure was not preserved'
+        Assert-Match $rollbackMessage 'Rollback failed.*Injected rollback failure' 'Rollback failure context was not preserved'
+        $recoveryMatch = [regex]::Match($rollbackMessage, 'Recovery backup: (?<path>.+)$')
+        Assert-True $recoveryMatch.Success 'Rollback failure did not report a recovery backup path'
+        $recoveryBackup = $recoveryMatch.Groups['path'].Value.Trim()
+
+        $recoveryWorkRoot = [IO.Path]::GetFullPath((Split-Path -Parent $recoveryBackup))
+        $systemTempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd(
+            [IO.Path]::DirectorySeparatorChar,
+            [IO.Path]::AltDirectorySeparatorChar
+        )
+        $tempPrefix = $systemTempRoot + [IO.Path]::DirectorySeparatorChar
+        $pathComparison = [StringComparison]::Ordinal
+        if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+            $pathComparison = [StringComparison]::OrdinalIgnoreCase
+        }
+        Assert-True ($recoveryWorkRoot.StartsWith($tempPrefix, $pathComparison)) 'Recovery cleanup path is outside system temp'
+        Assert-Match ([IO.Path]::GetFileName($recoveryWorkRoot)) '^agent-standard-[0-9a-f]{32}$' 'Recovery cleanup path has an unexpected name'
+        try {
+            Assert-PathExists $recoveryBackup 'Recovery backup directory was not retained'
+            Assert-Equal $recoveryAgentsHash (Get-Hash (Join-Path $recoveryBackup 'AGENTS.md')) 'Recovery AGENTS.md differs from the original'
+            Assert-Equal $recoveryLanguagesManifest (Get-DirectoryManifest (Join-Path $recoveryBackup 'languages')) 'Recovery languages differ from the original'
+            Assert-Equal $recoverySentinelSnapshot (Get-FileSnapshot $rollbackFailureSentinel) 'Rollback failure changed an unrelated sentinel'
+        }
+        finally {
+            if (Test-Path -LiteralPath $recoveryWorkRoot) {
+                Remove-Item -LiteralPath $recoveryWorkRoot -Recurse -Force
+            }
+        }
     }
 }
 finally {

@@ -39,7 +39,9 @@
 - 根据实测负载选择并发模型。共享可变状态必须有明确的同步与生命周期策略；优先所有权转移、不可变
   消息或并发安全组件，而非临时拼凑锁。
 - 当所选 JDK 与依赖支持时，virtual threads（虚拟线程）适合大量阻塞 IO 任务。它不会让 CPU 密集
-  工作更快；避免用长时间 synchronized/native 片段把它 pin 住，也不要把虚拟线程池化成稀缺资源。
+  工作更快，也不应被池化成稀缺资源。pinning 行为取决于 JDK 版本：JDK 24 及更高版本中，阻塞在
+  `synchronized` monitor 内不再 pin 虚拟线程，但 native 或 foreign-function 调用仍可能造成 pinning。
+  使用与所选 JDK 匹配的诊断手段，并减少长时间阻塞与锁竞争，不要保留过时的一刀切规则。
 - Structured concurrency（结构化并发）必须服从所选 JDK 中的实际状态。当其 API 仍属 preview
   功能时，将其视为项目显式选择，并在编译、测试、运行中一致启用 `--enable-preview`；绝不把它
   写成 Java 基线要求。

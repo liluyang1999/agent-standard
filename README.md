@@ -50,8 +50,9 @@ supports scoped instructions.
 
 ## Installation
 
-`install.ps1` supports Windows PowerShell 5.1 and currently supported PowerShell 7 releases. It
-accepts only en or zh as an explicit locale selector; `cn` and all other selectors are rejected.
+`install.ps1` supports Windows PowerShell 5.1 and PowerShell 7. CI verifies 5.1 plus the PowerShell
+7 runtime supplied by the current Windows and Linux GitHub-hosted runners. The script accepts only
+en or zh as an explicit locale selector; `cn` and all other selectors are rejected.
 
 These are the four primary invocation forms:
 
@@ -115,6 +116,11 @@ temporary directory, existing managed content alone is backed up, hashes are ver
 language tree is replaced, and `AGENTS.md` is committed last. A failure rolls back only those two
 managed items. Structural preflight covers all destinations before any write, but commits are
 per-destination; a later runtime I/O failure can leave earlier destinations successfully updated.
+
+Rollback is content-level: it restores managed relative paths and file bytes, not ACLs, ownership,
+timestamps, or other filesystem metadata. Run the installer only with exclusive control of each
+destination. Revalidation narrows accidental race windows, but the script is not a security
+boundary against a local process that concurrently replaces destination paths or links.
 
 ## Host activation differences
 
@@ -216,8 +222,9 @@ zh/
 
 ## 安装
 
-`install.ps1` 同时支持 Windows PowerShell 5.1 与仍受支持的 PowerShell 7 版本。显式指定语言
-时，参数只能为 `en` 或 `zh`；`cn` 以及其他值都会被拒绝。
+`install.ps1` 同时支持 Windows PowerShell 5.1 与 PowerShell 7。CI 会验证 5.1，以及当前
+Windows/Linux GitHub-hosted runner 提供的 PowerShell 7 runtime。显式指定语言时，参数只能为
+`en` 或 `zh`；`cn` 以及其他值都会被拒绝。
 
 四种主要调用方式如下：
 
@@ -275,6 +282,10 @@ zh/
 替换语言树，并最后提交 `AGENTS.md`。失败时也只回滚这两个受管项。所有目标都会在首次写入前完成
 结构预检，但提交是逐目标进行的；如果后续目标发生预检之后的运行时 I/O 故障，前面已经成功的
 目标会保持更新状态。
+
+回滚只保证内容级恢复：恢复受管相对路径与文件字节，不承诺恢复 ACL、owner、timestamp 或其他
+文件系统元数据。执行安装时应独占每个目标；重复校验会缩小意外竞态窗口，但脚本不是抵御本地进程
+并发替换目标路径或链接的安全边界。
 
 ## 不同宿主的激活差异
 

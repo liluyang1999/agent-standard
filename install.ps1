@@ -505,6 +505,7 @@ function Restore-ManagedContent {
         [bool]$HadLanguages
     )
 
+    # Recreate the target only from managed backup content.
     [IO.Directory]::CreateDirectory($Target) | Out-Null
     Remove-ManagedContent -Target $Target
 
@@ -585,6 +586,7 @@ function Install-ManagedTarget {
         }
         Copy-Item -LiteralPath (Join-Path $stageRoot 'AGENTS.md') -Destination $agentsPath -Force
 
+        # Verify committed content before discarding rollback state.
         $installedManifest = ConvertTo-ManifestString @(Get-ManagedManifest -Root $Target)
         if ($installedManifest -ne $sourceManifest) {
             throw 'Installed guidance failed manifest verification.'

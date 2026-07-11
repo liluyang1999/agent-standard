@@ -45,8 +45,11 @@ user, repository, and closer-scoped instructions still take precedence.
   synchronization and lifecycle policy; prefer ownership transfer, immutable messages, or
   concurrency-safe components over ad hoc locking.
 - Virtual threads are useful for large numbers of blocking I/O tasks when the selected JDK and
-  libraries support them. They do not make CPU-bound work faster; avoid pinning them with long
-  synchronized/native sections and do not pool them as scarce resources.
+  libraries support them. They do not make CPU-bound work faster, and they should not be pooled as
+  scarce resources. Pinning behavior is JDK-version-dependent: on JDK 24 and newer, blocking in a
+  `synchronized` monitor no longer pins a virtual thread, while native or foreign-function calls
+  can still do so. Use diagnostics appropriate to the selected JDK, and minimize long blocking and
+  lock contention rather than preserving a stale blanket rule.
 - Structured concurrency must follow the status of the selected JDK. While its API is a preview
   feature, treat it as an explicit project opt-in and apply `--enable-preview` consistently to
   compile, test, and run steps; never present it as a baseline Java requirement.
