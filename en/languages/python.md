@@ -3,15 +3,15 @@
 Use this guide only when the task touches Python. It extends the universal `AGENTS.md`; platform,
 user, repository, and closer-scoped instructions still take precedence.
 
-## Version & toolchain
+## Toolchain & environment
 
 - Existing work follows `requires-python`, classifiers, CI, and the documented deployment support
   matrix. Do not raise the minimum Python version during an unrelated change while that version is
   still part of the repository contract.
-- CPython has no LTS channel; each minor line gets about five years of support, so the newest
-  stable line is the greenfield baseline — 3.14 as of 2026-07. Pin the exact local/CI version.
-  Libraries test both their declared minimum and the latest supported version; applications test
-  every version they actually deploy.
+- For greenfield work, baseline on an interpreter line that is currently supported under the
+  ecosystem's official support policy, and pin the exact local/CI version. Libraries test both
+  their declared minimum and the newest supported line; applications test every version they
+  actually deploy.
 - Reuse the repository's environment and project manager (uv, Poetry, PDM, pip-tools, or another
   established choice) and its lock/resolution files. Work in an isolated environment, never the
   system interpreter environment.
@@ -32,7 +32,7 @@ user, repository, and closer-scoped instructions still take precedence.
 - Type to the real contract: `Sequence`/`Mapping` for read-only capabilities, concrete mutable types
   when mutation is required, `Protocol` for structural behavior, and dataclasses/`TypedDict` for
   records. Use precise unions and narrow them explicitly.
-- Prefer immutable value objects when they fit (`@dataclass(frozen=True, slots=True)`), but do not
+- Prefer immutable value objects when they fit — a frozen dataclass, for example — but do not
   force immutability onto entities whose identity and lifecycle are intentionally mutable.
 
 ## Boundaries, errors & resources
@@ -51,19 +51,19 @@ user, repository, and closer-scoped instructions still take precedence.
 
 ## Concurrency
 
-- When the declared minimum is Python 3.11 or newer, use structured lifetimes such as
-  `asyncio.TaskGroup`, explicit `asyncio.timeout`, and clear shutdown rules; handle an
-  `ExceptionGroup` without silently discarding sibling failures. If older supported versions
-  remain, use the repository's compatible lifecycle and timeout pattern or a vetted backport, and
-  do not import 3.11-only APIs unguarded. In every version, propagate cancellation and clean up in
-  `finally`.
+- Give async work structured lifetimes: every spawned task has an owner that awaits, cancels, or
+  supervises it, with explicit timeouts and clear shutdown rules built from the constructs the
+  repository's declared support floor provides — never from unguarded imports beyond that floor.
+  Surface concurrent failures together instead of silently discarding sibling errors, propagate
+  cancellation, and clean up in `finally`.
 - Do not block the event loop with synchronous I/O or CPU work. Move unavoidable blocking calls to a
   suitable executor and bound both concurrency and queue growth.
-- On standard GIL-enabled CPython builds, processes are usually the default for parallel CPU-bound
-  Python code; threads remain useful for blocking I/O and native work that releases the GIL.
-- A free-threaded CPython build can run Python threads in parallel and is officially supported
-  from 3.14, but it remains a separate, non-default deployment choice. Verify extension/dependency
-  compatibility, thread safety, memory cost, and benchmarked benefit before relying on it.
+- Choose parallelism from the deployed interpreter's verified concurrency properties, not
+  assumptions: where the interpreter serializes Python threads, processes are the usual default
+  for parallel CPU-bound code, while threads remain useful for blocking I/O and native work that
+  releases the interpreter lock. A build that runs Python threads in parallel is a separate
+  deployment choice; verify extension/dependency compatibility, thread safety, memory cost, and
+  measured benefit before relying on it.
 - Treat executors, processes, tasks, and background threads as owned resources with explicit startup,
   cancellation, join, and failure-reporting behavior.
 
@@ -88,8 +88,9 @@ user, repository, and closer-scoped instructions still take precedence.
 - Libraries express intentional compatible ranges for consumers while locking or constraining the
   repository's own CI as appropriate. Test the lower bound when it is promised, plus a current
   resolution that detects dependency drift.
-- Build through PEP 517 using the backend the project needs. Inspect both sdist and wheel, install them
-  into a clean environment, and include `py.typed` when a typed library promises inline types.
+- Build through the standard pyproject build-backend interface using the backend the project needs.
+  Inspect both sdist and wheel, install them into a clean environment, and include `py.typed` when
+  a typed library promises inline types.
 - Native extensions test the supported interpreter/ABI and operating-system matrix and produce the
   necessary wheels; a local source build is not evidence that release artifacts are portable.
 - Publish only with explicit authorization. Verify metadata, file lists, licenses, signatures or
@@ -102,5 +103,5 @@ user, repository, and closer-scoped instructions still take precedence.
 - Mutable default arguments, late-bound loop closures, import-time side effects, and circular imports.
 - Confusing `is` with equality, swallowing tracebacks, catching `Exception` too broadly, or logging secrets.
 - Blocking the event loop, losing cancellation, leaking tasks/executors, or leaving queues unbounded.
-- Assuming either GIL-enabled or free-threaded behavior without checking the deployed interpreter.
+- Assuming the deployed interpreter's threading and parallelism model instead of verifying it.
 - Shipping an untested sdist/wheel or copying a virtual environment between machines.

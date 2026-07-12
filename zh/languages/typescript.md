@@ -9,13 +9,12 @@
   和 bundler 驱动应用有不同 API 契约。
 - 既有工作遵守已声明的 TypeScript 版本、target、engine/browser 矩阵、包管理器、锁文件与 scripts，
   不把迁移这些内容当作无关的现代化清理。
-- TypeScript 没有 LTS 渠道；全新工作以当前 stable 编译器为基准——截至 2026-07 即 7.0 原生编译器
-  版本线，6.x 作为迁移桥梁继续维护。把 6 到 7 的切换当作有意且经测试的工具链变更：在原生
-  programmatic API 稳定之前，构建集成与 API 消费方可能仍需要 6.x。
+- 全新工作以当前仍受支持的 stable 编译器版本线为基准。把编译器主版本迁移当作有意且经测试的
+  工具链变更：构建集成、programmatic API 消费方与编辑器工具可能滞后于新版本线。
 - 固定 CI 使用的编译器与 runtime。维护一棵有意设计的 `tsconfig` 继承图，不在工具、package、测试
   与生产构建之间复制 flags。
-- 使用符合部署策略、目前仍受支持的生产 runtime 版本线——server 目标以最新 Node Active LTS 为基准，
-  截至 2026-07 即 Node 24；不要把短期 Node 主版本不等式写成永久准则。
+- 部署目标运行在部署策略下仍受支持的 runtime 版本线上；不要把短期 runtime 版本不等式写成
+  永久准则。
 
 ## 类型与运行时边界
 

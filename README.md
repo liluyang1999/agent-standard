@@ -161,10 +161,11 @@ and a dispatch-table row in each `AGENTS.md` for every guide.
 
 To extend the standard with another language, add the same relative guide path to both locale
 trees, keep heading structure parallel, add the route and detection signals to both `AGENTS.md`
-files, and update this README. Guides anchor greenfield guidance to a dated baseline — the newest
-LTS line, or the newest stable line where the ecosystem has no LTS — while staying conditional on
-each repository's declared toolchain for existing work; refresh the dated baselines as the
-ecosystems move.
+files, and update this README. Guides stay version-neutral: no specific language or runtime
+versions, dated baselines, release-status claims, or version-gated feature advice. Each guide
+expresses the language's native norms, standard processes, and engineering structure; it defers to
+the repository's declared toolchain for existing work and directs greenfield choices to the lines
+the ecosystem's official support policy currently maintains.
 
 ## License
 
@@ -320,9 +321,10 @@ git diff --check
 标题顺序对应，且每份指南在两份 `AGENTS.md` 的分派表中都有对应行。
 
 扩展新的编程语言时，需要在两个语言版本中增加相同相对路径的指南，保持标题结构对应，在两份
-`AGENTS.md` 中补充分派规则和识别信号，并更新本 README。指南把全新工作的基准锚定在注明日期的
-最新 LTS 版本线上（生态没有 LTS 时锚定最新 stable 基线），对既有工作仍以仓库声明的工具链为
-条件；生态演进后应刷新这些注明日期的基准。
+`AGENTS.md` 中补充分派规则和识别信号，并更新本 README。指南保持版本中立：不出现具体语言或
+runtime 版本号、注明日期的基准、版本状态断言或与特定版本绑定的特性建议。每份指南只表达该语言
+原生的规范、标准流程与工程结构；既有工作以仓库声明的工具链为准，全新选型指向生态官方支持策略
+当前仍维护的版本线。
 
 ## 许可证
 

@@ -3,28 +3,26 @@
 仅当任务涉及 Scala 时使用本指南。它扩展通用 `AGENTS.md`；平台、用户、仓库及更就近的指令仍然
 优先。
 
-## 版本与工具链
+## 工具链与平台
 
-- 既有工作遵守仓库的 Scala、JDK 与 binary compatibility（二进制兼容）策略。未经授权，不把局部
-  改动变成 Scala 2.13 到 Scala 3 的迁移，也不提高 JDK 下限。
-- 全新工作以最新可用 LTS 版本线为基准——截至 2026-07 即 3.3，继任的 3.9 LTS 尚处 release
-  candidate 阶段且要求 JDK 17+。应用可为新特性采用更新的 Scala Next 版本线；发布库在较长兼容
-  窗口符合发布策略时优先选择 LTS 线，并把 LTS 换代当作有计划的独立工作。
-- 沿用已提交的 sbt、Mill、Scala CLI 或 Gradle 入口及其版本声明。在开发与 CI 中固定受支持的
-  JDK/toolchain，让本地和自动化构建采用相同解析结果。
-- 建立 warning 基线，让当前范围内的新告警使门禁失败。在 Scala 3 中，explicit nulls、
-  `-Wsafe-init` 等选项有引入成本，应经过决策后渐进采用。
+- 既有工作遵守仓库声明的 Scala 版本线、JDK 下限与 binary compatibility（二进制兼容）策略。
+  未经授权，不把局部改动变成语言或 JDK 迁移。
+- 全新工作在生态官方支持策略下选择仍受支持且契合交付物的 Scala 版本线：发布库优先选择兼容
+  窗口更符合其发布策略的版本线，应用可有意采用更新的受支持版本线。版本线之间的切换要当作
+  独立、有计划的工作。
+- 沿用已提交的 sbt、Mill、Scala CLI 或 Gradle 入口、其版本声明及构建工具的标准源码/测试布局。
+  在开发与 CI 中固定受支持的 JDK/toolchain，让本地和自动化构建采用相同解析结果。
+- 建立 warning 基线，让当前范围内的新告警使门禁失败。更严格的编译器选项（例如更强的空安全或
+  初始化检查）有引入成本，应经过决策后渐进采用。
 
 ## 类型、数据与效果
 
-- 优先 `val`、不可变集合、case class 与 sealed 代数数据类型。在 Scala 3 中可用 enum 表达封闭
-  sum type；Scala 2.13 则使用等价的 sealed 层级。让模式匹配穷尽；只有当偏性就是显式契约时才
-  使用 partial function。
+- 封闭领域优先 `val`、不可变集合、case class 与 sealed 代数数据类型。让模式匹配穷尽；只有当
+  偏性就是显式契约时才使用 partial function。
 - 普通缺失与可预期领域失败用 `Option`、`Either`（或项目既有 typed error channel）建模。异常保留
   给 defect、基础设施失败，以及异常语义属于依赖契约的 Java 互操作边界。
-- Scala 3 的 `given`/`using`、extension、opaque type 与运算符应保持可发现；Scala 2.13 的既有
-  implicit、value class 与 extension method 模式遵守同一原则。类型类机制应消除重复或编码定律，
-  不能把控制流埋进搜索图。
+- 上下文抽象——implicit/上下文参数与转换、extension method、opaque 或 value class 包装及自定义
+  运算符——应保持可发现且作用域收窄。类型类机制应消除重复或编码定律，不能把控制流埋进搜索图。
 - 在函数式代码中，`F[A]` 等效果可以诚实描述核心中的工作；把解释和 unsafe 执行留在应用边界。
   不要为了包裹简单同步代码而无谓引入 cats-effect 或 ZIO。
 
@@ -46,8 +44,8 @@
   工作藏进 `map`，也不要跨异步边界持锁。
 - 对并行 traverse 与 queue 设置上限。引入并发前定义 timeout、取消、shutdown 与部分结果语义，
   并让测试覆盖这些契约。
-- Java virtual threads 不是通用 Scala 并发基线。只有依赖、runtime model 与部署 JDK 一起验证通过后，
-  才经由相应集成采用。
+- JVM 平台的并发能力不会自动成为 Scala 并发基线。只有依赖、runtime model 与部署平台一起验证
+  通过后，才经由相应集成采用。
 
 ## 测试与验证
 

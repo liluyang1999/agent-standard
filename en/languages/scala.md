@@ -3,30 +3,31 @@
 Use this guide only when the task touches Scala. It extends the universal `AGENTS.md`; platform,
 user, repository, and closer-scoped instructions still take precedence.
 
-## Version & toolchain
+## Toolchain & platform
 
-- Existing work follows the repository's Scala, JDK, and binary-compatibility policy. Do not turn a
-  focused change into a Scala 2.13-to-Scala 3 migration or raise the JDK floor without authorization.
-- For greenfield work, baseline on the newest available LTS line — 3.3 as of 2026-07, with the
-  3.9 LTS successor in release candidates and requiring JDK 17+. Applications may adopt the newer
-  Scala Next line for its features; publishing libraries should prefer the LTS line whose longer
-  compatibility window fits the release policy, and plan the LTS transition as deliberate work.
-- Reuse the committed sbt, Mill, Scala CLI, or Gradle entry point and its version declarations.
-  Pin a supported JDK/toolchain in development and CI so local and automated builds resolve alike.
-- Establish a warning baseline and make new warnings fail the applicable gate. On Scala 3, options
-  such as explicit nulls and `-Wsafe-init` have adoption costs; introduce them deliberately and
-  incrementally.
+- Existing work follows the repository's declared Scala line, JDK floor, and binary-compatibility
+  policy. Do not turn a focused change into a language or JDK migration without authorization.
+- For greenfield work, choose a Scala line that is currently supported under the ecosystem's
+  official support policy and fits the deliverable: publishing libraries prefer the line whose
+  longer compatibility window matches their release policy, while applications may deliberately
+  adopt a newer supported line. Plan any move between lines as separate, deliberate work.
+- Reuse the committed sbt, Mill, Scala CLI, or Gradle entry point, its version declarations, and
+  the build tool's standard source/test layout. Pin a supported JDK/toolchain in development and
+  CI so local and automated builds resolve alike.
+- Establish a warning baseline and make new warnings fail the applicable gate. Stricter compiler
+  options — stronger null-safety or initialization checking, for example — have adoption costs;
+  introduce them deliberately and incrementally.
 
 ## Types, data & effects
 
-- Prefer `val`, immutable collections, case classes, and sealed algebraic data types. In Scala 3,
-  an enum can express a closed sum type; in Scala 2.13, use an equivalent sealed hierarchy. Make
-  pattern matches exhaustive and avoid partial functions unless partiality is the explicit contract.
+- Prefer `val`, immutable collections, case classes, and sealed algebraic data types for closed
+  domains. Make pattern matches exhaustive and avoid partial functions unless partiality is the
+  explicit contract.
 - Model ordinary absence and expected domain failure with `Option` and `Either` (or the established
   typed error channel). Reserve exceptions for defects, infrastructure failures, and Java interop
   boundaries where exception semantics are part of the dependency contract.
-- In Scala 3, keep `given`/`using`, extensions, opaque types, and operators discoverable. In Scala
-  2.13, apply the same rule to established implicit, value-class, and extension-method patterns.
+- Keep contextual abstractions — implicit or contextual parameters and conversions, extension
+  methods, opaque or value-class wrappers, and custom operators — discoverable and narrowly scoped.
   Type-class machinery should remove repetition or encode a law, not hide control flow in a search
   graph.
 - In functional code, an effect such as `F[A]` may be the core's honest description of work. Keep
@@ -54,8 +55,9 @@ user, repository, and closer-scoped instructions still take precedence.
   boundary.
 - Bound parallel traversals and queues. Define timeout, cancellation, shutdown, and partial-result
   behavior before introducing concurrency; make tests exercise those contracts.
-- Java virtual threads are not a universal Scala concurrency baseline. Adopt them only through an
-  integration whose libraries, runtime model, and deployment JDK have been verified together.
+- A JVM platform concurrency capability is not automatically a Scala concurrency baseline. Adopt
+  one only through an integration whose libraries, runtime model, and deployment platform have
+  been verified together.
 
 ## Testing & verification
 

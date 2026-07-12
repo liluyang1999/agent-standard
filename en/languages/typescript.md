@@ -10,15 +10,13 @@ instructions still take precedence.
   Node, browser, Worker, Deno, Bun, and bundler-driven applications have different API contracts.
 - Existing work follows its declared TypeScript version, target, engine/browser matrix, package
   manager, lockfile, and scripts. Do not migrate these as unrelated modernization.
-- TypeScript has no LTS channel; baseline new work on the current stable compiler — the 7.0
-  native-compiler line as of 2026-07, with 6.x maintained as the migration bridge. Treat a 6-to-7
-  move as a deliberate, tested toolchain change: build integrations and programmatic-API consumers
-  may still require 6.x until the native API stabilizes.
+- Baseline new work on a currently supported stable compiler line. Treat a compiler major
+  migration as a deliberate, tested toolchain change: build integrations, programmatic-API
+  consumers, and editor tooling can lag a new compiler line.
 - Pin the compiler and runtime used by CI. Keep one intentional `tsconfig` inheritance graph rather
   than duplicating flags across tools, packages, tests, and production builds.
-- Use a currently supported production runtime line appropriate to the deployment policy — for
-  server targets the newest Node Active LTS, Node 24 as of 2026-07; do not encode a transient Node
-  major inequality as a permanent engineering rule.
+- Run deployed targets on runtime lines that are currently supported under the deployment policy;
+  do not encode a transient runtime version inequality as a permanent engineering rule.
 
 ## Types & runtime boundaries
 

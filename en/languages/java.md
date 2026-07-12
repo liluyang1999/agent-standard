@@ -3,23 +3,27 @@
 Use this guide only when the task touches Java. It extends the universal `AGENTS.md`; platform,
 user, repository, and closer-scoped instructions still take precedence.
 
-## Version & toolchain
+## Toolchain & platform
 
 - Existing work follows the repository's source/target compatibility and its deployment vendor's
   supported JDK line. Do not raise that floor as incidental cleanup.
-- For greenfield production work, baseline on the newest LTS line the deployment platform
-  supports — JDK 25 as of 2026-07, with JDK 26 a short-term release. Pin the distribution and
-  exact development/CI version instead of relying on whichever `java` happens to be on `PATH`.
-- Use the committed Gradle or Maven wrapper. Configure a toolchain and use `--release` (or the
-  build-tool equivalent) so compiler APIs and emitted bytecode share one explicit target.
-- Preview features are opt-in compatibility decisions. Enable them only when the project accepts
-  their compile, test, runtime, and migration requirements.
+- For greenfield work, baseline on a JDK line that is currently supported by the deployment
+  platform and its vendor's official support policy. Pin the distribution and the exact
+  development/CI version instead of relying on whichever `java` happens to be on `PATH`.
+- Use the committed Gradle or Maven wrapper, and keep the build tool's standard source/test layout
+  with an intentional package hierarchy per module. Configure a toolchain and use `--release` (or
+  the build-tool equivalent) so compiler APIs and emitted bytecode share one explicit target.
+- Preview and incubating features are opt-in compatibility decisions. Enable them only when the
+  project accepts their compile, test, runtime, and migration requirements, apply the opt-in
+  consistently across compile, test, and run, and never present a non-final API as a baseline
+  requirement.
 
 ## Types & data model
 
-- Prefer records for transparent immutable data and sealed types with exhaustive pattern-matching
-  `switch` for closed domains; all are final features from JDK 21, so on the current LTS baseline
-  only a repository configured to a lower source level needs to restrict them.
+- Model transparent immutable data as records and closed domains as sealed hierarchies handled by
+  exhaustive pattern matching, within the source level the repository has configured; where that
+  level restricts a construct, use the closest disciplined equivalent rather than weakening the
+  model.
 - Use `Optional` primarily for public return values that are legitimately absent. Do not put it
   mechanically into fields, parameters, persistence entities, or serialization models; normalize
   nullable interoperability values at a boundary.
@@ -45,22 +49,17 @@ user, repository, and closer-scoped instructions still take precedence.
 - Choose concurrency from measured workload characteristics. Shared mutable state needs a clear
   synchronization and lifecycle policy; prefer ownership transfer, immutable messages, or
   concurrency-safe components over ad hoc locking.
-- Virtual threads are useful for large numbers of blocking I/O tasks when the selected JDK and
-  libraries support them. They do not make CPU-bound work faster, and they should not be pooled as
-  scarce resources. Pinning behavior is JDK-version-dependent: on JDK 24 and newer, blocking in a
-  `synchronized` monitor no longer pins a virtual thread, while native or foreign-function calls
-  can still do so. Use diagnostics appropriate to the selected JDK, and minimize long blocking and
-  lock contention rather than preserving a stale blanket rule.
-- Structured concurrency must follow the status of the selected JDK; as of 2026-07 it is still a
-  preview API in both the JDK 25 LTS and JDK 26. Treat it as an explicit project opt-in and apply
-  `--enable-preview` consistently to compile, test, and run steps; never present it as a baseline
-  Java requirement.
+- Virtual threads suit large numbers of blocking I/O-bound tasks when the platform and libraries
+  in use support them. They do not make CPU-bound work faster and should not be pooled as scarce
+  resources; minimize long blocking and lock contention, and verify pinning and blocking behavior
+  with the diagnostics of the toolchain actually in use rather than carrying remembered rules
+  between releases.
 - Propagate `InterruptedException` when the contract permits. Otherwise restore the interrupt flag
   with `Thread.currentThread().interrupt()` before returning or translating the failure.
 
 ## Testing & verification
 
-- Reuse the repository's supported JUnit Jupiter generation and assertion stack. Test public
+- Reuse the repository's established JUnit (or equivalent) test and assertion stack. Test public
   behavior, value semantics, boundary validation, cancellation, and concurrency invariants;
   mock only owned boundaries where a real component would be unsuitable.
 - Keep unit tests deterministic. Use controlled integration tests for databases, networks, clocks,

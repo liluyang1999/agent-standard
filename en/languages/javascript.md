@@ -9,10 +9,10 @@ platform, user, repository, and closer-scoped instructions still take precedence
 - Identify each execution target before changing syntax, APIs, modules, or dependencies: a Node
   service/CLI, browser application, Web Worker or service worker, edge Worker, Deno, Bun, embedded
   runtime, and the build-tool runtime can all have different contracts.
-- Existing work follows its declared engines and support matrix. New production Node work
-  baselines on the newest Active LTS line — Node 24 as of 2026-07, with Node 22 in maintenance —
-  and pins the actual version; a numeric range such as `>=22` is not an LTS policy because it can
-  include an EOL release.
+- Existing work follows its declared engines and support matrix. New production work baselines on
+  runtime lines that are currently supported under each runtime's official support policy and pins
+  the actual versions used in development and CI; a bare inequality range such as `>=` is not a
+  support policy because it can admit end-of-life releases.
 - Reuse the repository's package manager, lockfile, scripts, linter, formatter, and test runner.
   Do not switch npm, pnpm, Yarn, Bun, ESLint, or Biome as incidental cleanup.
 - Plain JavaScript does not require a TypeScript migration. When useful, add focused type feedback
@@ -84,7 +84,7 @@ platform, user, repository, and closer-scoped instructions still take precedence
 ## Common pitfalls
 
 - Treating every JavaScript repository as a TypeScript migration opportunity.
-- Assuming a Node version inequality means supported LTS, or mixing build and deployment runtimes.
+- Treating a bare engines range as a supported-runtime policy, or mixing build and deployment runtimes.
 - Breaking CommonJS/ESM consumers by adding `exports` or changing file extensions without tests.
 - Unvalidated `JSON.parse`, prototype pollution, unsafe HTML/URL construction, and leaked secrets.
 - Floating promises, unbounded `Promise.all`, missing AbortSignal propagation, and leaked handles.

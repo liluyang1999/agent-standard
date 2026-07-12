@@ -6,11 +6,10 @@
 
 - 既有工作遵守 `Cargo.toml` 的 `edition`、`rust-version`、已记录 MSRV 及 workspace 的 target/feature
   策略。不要在无关任务中迁移 edition 或提高 MSRV。
-- Rust 没有 LTS 渠道；持久基准是 edition 加固定工具链。全新工作以 2024 edition 加当前 stable
-  工具链（截至 2026-07 即 1.97）为基准，并与 MSRV 策略一致。依赖可以使用不同 edition，因为
-  edition 之间能够互操作；edition 本身也不是部署 target 契约，target 行为应另行验证。确定性
-  lint/build 重要时，依据仓库策略用 `rust-toolchain.toml` 固定开发/CI 工具链，而非依赖不断移动的
-  环境 `stable`。
+- 持久基准是 edition 加固定工具链。全新工作在与 MSRV 策略一致的前提下，以最新 stable edition
+  加当前仍受支持的 stable 工具链为基准。依赖可以使用不同 edition，因为 edition 之间能够互操作；
+  edition 本身也不是部署 target 契约，target 行为应另行验证。确定性 lint/build 重要时，依据仓库
+  策略用 `rust-toolchain.toml` 固定开发/CI 工具链，而非依赖不断移动的环境 `stable`。
 - 库测试声明的 MSRV 与一个当前受支持 stable toolchain；应用测试实际部署的精确工具链与 targets。
   consumer compatibility 是独立于本地 CI 的契约。
 - 集中 workspace resolver、profiles、target 配置与 feature 策略。edition 迁移使用
