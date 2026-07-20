@@ -593,6 +593,12 @@ function Install-ManagedTarget {
         }
 
         Remove-Item -LiteralPath $workRoot -Recurse -Force
+
+        # Report whether managed content was overwritten or written for the first time.
+        if ($hadAgents -or $hadLanguages) {
+            return 'replaced'
+        }
+        return 'created'
     }
     catch {
         $originalError = $_
@@ -635,9 +641,23 @@ if ($requestedDestinations.Count -eq 0) {
 }
 $targets = @(Assert-DestinationSet -Paths $requestedDestinations -Source $source)
 
+$separator = [IO.Path]::DirectorySeparatorChar
+Write-Host "Source: $($source.Root) (locale $($source.Language), $($source.Manifest.Count) managed files)"
+Write-Host "Deploy: AGENTS.md + languages$separator -> $($targets.Count) destination(s)"
+Write-Host ''
+
+$deployed = 0
 foreach ($target in $targets) {
     if ($PSCmdlet.ShouldProcess($target, "Replace AGENTS.md and languages/ from $Language")) {
-        Install-ManagedTarget -Source $source -Target $target
-        Write-Verbose "Installed $Language guidance at $target"
+        $status = Install-ManagedTarget -Source $source -Target $target
+        $deployed++
     }
+    else {
+        $status = 'skipped'
+    }
+    # Print per destination as it commits: a later failure still leaves this record.
+    Write-Host ("  {0}  {1}{2}" -f $status.PadRight(8), $target, $separator)
 }
+
+Write-Host ''
+Write-Host "Done: deployed to $deployed of $($targets.Count) destination(s)."
