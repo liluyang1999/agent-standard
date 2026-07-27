@@ -403,10 +403,7 @@ function Assert-DestinationPath {
 }
 
 function Assert-DestinationSet {
-    param(
-        [string[]]$Paths,
-        [pscustomobject]$Source
-    )
+    param([string[]]$Paths)
 
     if ($Paths.Count -eq 0) {
         throw 'At least one destination is required.'
@@ -416,16 +413,6 @@ function Assert-DestinationSet {
         [IO.Path]::DirectorySeparatorChar,
         [IO.Path]::AltDirectorySeparatorChar
     )
-    $protectedSources = @()
-    foreach ($locale in @('en', 'zh')) {
-        $localePath = Join-Path $PSScriptRoot $locale
-        if (Test-Path -LiteralPath $localePath -PathType Container) {
-            $protectedSources += [IO.Path]::GetFullPath($localePath).TrimEnd(
-                [IO.Path]::DirectorySeparatorChar,
-                [IO.Path]::AltDirectorySeparatorChar
-            )
-        }
-    }
 
     $resolved = @()
     foreach ($path in $Paths) {
@@ -434,14 +421,9 @@ function Assert-DestinationSet {
         if ([string]::Equals($target, $root, (Get-PathComparison))) {
             throw "A filesystem root is an unsafe destination: $target"
         }
-        if ([string]::Equals($target, $repoRoot, (Get-PathComparison)) -or
-            (Test-IsSameOrDescendant -Candidate $repoRoot -Ancestor $target)) {
+        # Overlap in either direction: the repository, including both locale trees, is never a target.
+        if (Test-PathsOverlap -First $target -Second $repoRoot) {
             throw "Destination overlaps the repository source root: $target"
-        }
-        foreach ($sourceRoot in $protectedSources) {
-            if (Test-PathsOverlap -First $target -Second $sourceRoot) {
-                throw "Destination overlaps a source locale: $target"
-            }
         }
         Assert-DestinationPath -Target $target
         $resolved += $target
@@ -514,6 +496,20 @@ function Restore-ManagedContent {
     }
     if ($HadAgents) {
         Copy-Item -LiteralPath (Join-Path $Backup 'AGENTS.md') -Destination (Join-Path $Target 'AGENTS.md') -Force
+    }
+}
+
+function Remove-WorkRoot {
+    param([string]$WorkRoot)
+
+    # Cleanup is best-effort so a staging leftover cannot fail, roll back, or mask an install.
+    try {
+        if (Test-Path -LiteralPath $WorkRoot) {
+            Remove-Item -LiteralPath $WorkRoot -Recurse -Force
+        }
+    }
+    catch {
+        Write-Warning "Temporary staging content could not be removed: $WorkRoot"
     }
 }
 
@@ -592,7 +588,7 @@ function Install-ManagedTarget {
             throw 'Installed guidance failed manifest verification.'
         }
 
-        Remove-Item -LiteralPath $workRoot -Recurse -Force
+        Remove-WorkRoot -WorkRoot $workRoot
 
         # Report whether managed content was overwritten or written for the first time.
         if ($hadAgents -or $hadLanguages) {
@@ -603,9 +599,7 @@ function Install-ManagedTarget {
     catch {
         $originalError = $_
         if (-not $commitStarted) {
-            if (Test-Path -LiteralPath $workRoot) {
-                Remove-Item -LiteralPath $workRoot -Recurse -Force
-            }
+            Remove-WorkRoot -WorkRoot $workRoot
             throw $originalError
         }
 
@@ -623,13 +617,14 @@ function Install-ManagedTarget {
                     Write-Verbose "The newly created target is not empty and was retained: $Target"
                 }
             }
-            Remove-Item -LiteralPath $workRoot -Recurse -Force
         }
         catch {
             $rollbackError = $_
             throw "Install failed for '$Target': $($originalError.Exception.Message) Rollback failed: $($rollbackError.Exception.Message) Recovery backup: $backupRoot"
         }
 
+        # Rollback succeeded; discard staging state without letting cleanup mask the real failure.
+        Remove-WorkRoot -WorkRoot $workRoot
         throw $originalError
     }
 }
@@ -639,7 +634,7 @@ $requestedDestinations = $Destination
 if ($requestedDestinations.Count -eq 0) {
     $requestedDestinations = Get-DefaultDestinations
 }
-$targets = @(Assert-DestinationSet -Paths $requestedDestinations -Source $source)
+$targets = @(Assert-DestinationSet -Paths $requestedDestinations)
 
 $separator = [IO.Path]::DirectorySeparatorChar
 Write-Host "Source: $($source.Root) (locale $($source.Language), $($source.Manifest.Count) managed files)"

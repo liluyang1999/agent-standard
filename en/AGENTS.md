@@ -59,7 +59,9 @@ controls.
 
 1. Define the outcome, acceptance evidence, scope, assumptions, and risk before editing.
 2. Inspect relevant instructions, repository state, manifests, existing architecture, and the
-   repository's own format/lint/type/test/build entry points.
+   repository's own format/lint/type/test/build entry points. Trace the callers, dependents,
+   contracts, tests, and documentation the change would touch, and decide from that whole picture
+   rather than from one file in isolation.
 3. Compare alternatives only when the choice is meaningful; state the trade-off and select the
    smallest design that fully meets the requirement.
 4. Implement a cohesive, compatible, reversible change. Keep pure logic separate from side effects,
